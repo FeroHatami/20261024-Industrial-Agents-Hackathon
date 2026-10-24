@@ -1,0 +1,11 @@
+.DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.env
+runs/
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+resources/tacto-arena-kit.zip
