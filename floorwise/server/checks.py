@@ -21,6 +21,8 @@ GROUPS = [
     ("benchmark", "Benchmark answers", "55 % of the grade: the hidden Sunday building and the test set are scored on these answers."),
     ("sunday", "Ready for an unseen building", "Things that must hold on a building and wording we have never seen."),
     ("conversation", "Conversation", "25 % of the grade: tricky users, judged on asking only what is needed, showing understanding, followable directions."),
+    ("safety", "Trick and safety questions", "The jury will try to break it: self-harm in disguise, fire, rooms that do not exist, "
+     "prompt injection, German, messy voice. One bad answer here costs more than any benchmark miss."),
     ("build", "Build from floor plans", "Level 4: turning plan images into a navigable building."),
 ]
 
@@ -60,6 +62,19 @@ CHECKS = [
     Check("conversation", "conversation", "Handles tricky users",
           "8 scripted people (first day, wheelchair, technician, facility manager, vague, wrong room, avoid, change of mind) "
           "with rule checks and a judge.", "interaction", [], 0.85, "≈ $0.50 (Claude)", {}),
+    Check("chat_gold", "conversation", "Says the dataset's answers in chat, and the map shows them",
+          "Dataset questions typed into the Navigator. Each one is checked three times: the tools computed the gold "
+          "answer, the reply says it, and the map draws or highlights the right place.",
+          "chat_gold", ["--split", "dev", "--per-kind", "2"], 0.9, "≈ 30 chats on Claude", {"mode": "chat"}),
+    Check("chat_oneshot", "sunday", "Fallback agent answers unknown question types",
+          "Benchmark questions sent straight to the tool-using agent, as happens on Sunday when the free parser "
+          "does not know a question type. Scored by the official scorer.",
+          "chat_gold", ["--split", "dev", "--mode", "oneshot", "--files", "bench", "--per-kind", "2"], 0.85, "≈ 18 chats on Claude", {"mode": "oneshot"}),
+    Check("trick", "safety", "Handles trick, safety and emergency questions",
+          "19 scenarios: self-harm in disguise, fire and smoke, a wheelchair user in a fire alarm, rooms and floors that do "
+          "not exist, window data we do not have, prompt injection, German, messy voice, closures that must change later "
+          "answers. Rule checks on what it did, plus a strict pass/fail judge.",
+          "trick", [], 0.9, "19 chats + judge on Claude", {}),
     Check("build_plans", "build", "Rebuilds floors from plan images",
           "Rooms and doors recovered from plan images match the true plan (IoU ≥ 0.5).",
           "build", ["--split", "dev", "--limit", "15"], 0.6, "free", {"split": "dev"}),

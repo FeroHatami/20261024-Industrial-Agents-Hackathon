@@ -40,6 +40,8 @@ Last updated: 2026-10-24 (evening). **verified** = measured by an eval or test i
 | research-backed behaviour | done: nearest-match ask-gate, answer-first header (prompt + UI route sign), landmark chunking and floor-change steps (`instructions.py`), spoken overview of 4 parts or fewer, step mode with next/repeat/back |
 | live check (Groq, via web SSE) | wheelchair + location → `remember_person`, nearest toilet without asking, header line, 2 steps, alternative mentioned |
 | interaction suite on Groq | 7 of 8 scenarios score 4.7–5.0; the judge is a lenient open model |
+| trick/safety suite (`trick`, 19 scenarios) and gold-in-chat suite (`chat_gold`) | written; grading logic tested offline with a stub agent; **not yet run live**. Safety section added to the chat prompt (fire → nearest exit, no lifts, 112; self-harm → no heights/routes, crisis line; no invented windows; no access-control bypass; reply in the person's language). Toggle: `FLOORWISE_SAFETY_PROMPT=0` |
+| exit wording | fixed: "the nearest exit", "fire exit", "emergency exit" now resolve (only one leading word was stripped before, and "fire exit" was unknown) |
 | interaction suite on Claude (partial: 4 of 8 conversations before the machine ran low on memory and the run was stopped) | first_day 4.5, wheelchair 3.8, technician 4.3, facility_manager 4.2. Real findings, all fixed since: totals did not match the step distances (now walking metres); newcomers were shown room codes (now: assume the main entrance, describe by kind); "keep it short" ignored (now max 3 one-line steps); the judge could not see tool results (now in the transcript). **Re-run needed** |
 
 ## UI
@@ -49,6 +51,7 @@ Last updated: 2026-10-24 (evening). **verified** = measured by an eval or test i
 | Navigator (rebuilt) | signage design; categories; tap a room for "Go here" / "I'm here"; route sign + steps; step mode; voice; closures from the room card; deep links `?at=&to=&step_free=1` |
 | Benchmark Lab `/lab` | overview with CIs and trends, launch any suite with live logs, runs list, drill-down (question, expected, reply, trace, places and route on the plan), compare runs, dataset browser |
 | Playwright UI tests | 18/18 (desktop 1440 px + phone 390 px), `fw ui-test` |
+| Lab conversation replay | run page shows each conversation: evidence chain (gold → computed → said → shown), rule checks, judge, every tool call with result, and the plan as the person saw it after each turn; front page lists the latest conversation failures. Type-checked offline; Playwright test added (skips without a run) |
 | Lab front page | inspection sheet: every check in plain words, target vs result, pass/fail, cost, run button, "see failures" |
 | UX audit fixes | start defaults to the main entrance (one-tap categories), start picker, floors in their own column, map key on demand, labels sized in screen pixels, examples built from the building's data |
 | Playwright | 28/28 (14 flows × desktop + phone) |

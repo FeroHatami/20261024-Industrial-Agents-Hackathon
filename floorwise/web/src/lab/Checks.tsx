@@ -83,6 +83,8 @@ export default function Checks() {
       </header>
       {running.all && <pre className="mt-3 overflow-x-auto bg-ink p-3 text-[12.5px] text-concrete">{running.all.join("\n")}</pre>}
 
+      <Broke sheet={sheet} />
+
       {sheet.groups.map((group) => {
         const rows = sheet.checks.filter((c) => c.group === group.id);
         return (
@@ -139,5 +141,48 @@ function CheckLine({ check, log, onRun }: { check: CheckRow; log?: string[]; onR
       </div>
       {log && <pre className="col-span-full mt-1 overflow-x-auto bg-ink p-2 text-[12px] text-concrete">{log.join("\n")}</pre>}
     </li>
+  );
+}
+
+/** The failures of the latest conversation runs (chat_gold, trick, interaction) in plain words: what the
+ *  person said and which check caught it, one click from the replay. */
+function Broke({ sheet }: { sheet: Sheet }) {
+  const [items, setItems] = useState<{ run: string; check: string; row: any }[] | null>(null);
+  const runs = sheet.checks.filter((c) => (c.group === "conversation" || c.group === "safety" || c.suite === "chat_gold") && c.latest && c.latest.correct < c.latest.total);
+  const key = runs.map((c) => c.latest!.run).join(",");
+  useEffect(() => {
+    if (!runs.length) { setItems([]); return; }
+    Promise.all(runs.map((c) => lab.run(c.latest!.run).then((d) => d.rows.filter((r) => r.correct === false).map((row) => ({ run: c.latest!.run, check: c.title, row })))))
+      .then((lists) => setItems(lists.flat()))
+      .catch(() => setItems([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!items || !items.length) return null;
+  const why = (row: any) => {
+    const failed = (row.checks ?? []).filter((c: any) => !c[1]).map((c: any) => String(c[2]));
+    if (row.judge && !row.judge.passed) failed.push(`judge: ${row.judge.reason}`);
+    if (row.error) failed.unshift(`crashed: ${row.error}`);
+    return failed.join(" · ") || "below the score threshold";
+  };
+  return (
+    <section className="mt-8 border-2 border-signal bg-white">
+      <h2 className="flex items-baseline gap-3 bg-signal px-4 py-2 font-sign text-[20px] font-bold text-white">
+        What broke in the last conversation runs <span className="text-[14px] font-normal">{items.length} conversation{items.length > 1 ? "s" : ""}</span>
+      </h2>
+      <ul className="divide-y divide-concrete-3">
+        {items.slice(0, 10).map(({ run, check, row }) => (
+          <li key={`${run}-${row.id}`}>
+            <Link to={`/lab/runs/${run}?item=${encodeURIComponent(row.id)}`} className="grid gap-x-4 px-4 py-2.5 hover:bg-concrete-2 sm:grid-cols-[220px_1fr]">
+              <span className="font-sign text-[16px] font-semibold">{String(row.scenario ?? row.id).replace(/_/g, " ")}<span className="block text-[12.5px] font-normal text-ink-3">{check}</span></span>
+              <span className="min-w-0">
+                <span className="block truncate text-[14.5px]">“{row.asked ?? row.question ?? row.turns?.[0]?.user}”</span>
+                <span className="block text-[13px] text-signal">{why(row)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {items.length > 10 && <p className="px-4 py-2 text-[13px] text-ink-3">and {items.length - 10} more in the runs.</p>}
+    </section>
   );
 }

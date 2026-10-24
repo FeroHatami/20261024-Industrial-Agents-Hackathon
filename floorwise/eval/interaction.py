@@ -8,14 +8,11 @@ A Claude judge then scores the transcript against the rubric.
   uv run --env-file .env python -m eval.interaction [--only wheelchair] [--judge-model claude-opus-5-5]"""
 
 import argparse
-import json
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
 from eval.ledger import Ledger
-from floorwise.agent.chat import ChatAgent
-from floorwise.agent.session import Session
 from floorwise.core.model import Building
 from floorwise.llm import model_for, structured
 from floorwise.paths import DATA
@@ -128,23 +125,12 @@ class Grade(BaseModel):
 
 
 def run_scenario(scenario: Scenario) -> dict:
-    session = Session.for_building(Building.load(scenario.building))
-    agent = ChatAgent(session)
-    calls, replies, transcript = [], [], []
-    for turn_index, text in enumerate(scenario.turns, 1):
-        transcript.append(f"USER: {text}")
+    from eval.convo import run_conversation
 
-        def on_event(kind, payload, turn=turn_index):
-            if kind == "tool":
-                calls.append({"turn": turn, **payload})
-                transcript.append(f"  [tool {payload['name']} {json.dumps(payload['input'], ensure_ascii=False)}]")
-            elif kind == "tool_result":
-                transcript.append(f"  [result {payload['content'][:700]}]")
-
-        reply = agent.ask(text, on_event=on_event)
-        replies.append(reply)
-        transcript.append(f"GUIDE: {reply}")
-    return {"calls": calls, "replies": replies, "transcript": "\n".join(transcript), "usage": agent.usage, "model": agent.model}
+    building = Building.load(scenario.building)
+    run = run_conversation(building, scenario.turns)
+    run["building"] = building.id
+    return run
 
 
 def judge(scenario: Scenario, transcript: str, model: str | None) -> Grade | None:
@@ -170,7 +156,9 @@ def main() -> None:
         mean = sum(scores.values()) / len(scores) if scores else 0
         ok = all(c[1] for c in check_results) and mean >= 4.0
         ledger.record(id=scenario.name, kind=scenario.name, source="interaction", correct=ok, mean=round(mean, 2),
-                      scores=scores, checks=check_results, issues=grade.issues if grade else [], transcript=run["transcript"])
+                      scores=scores, checks=[list(c) for c in check_results], issues=grade.issues if grade else [],
+                      transcript=run["transcript"], turns=run["turns"], building=run["building"], question=scenario.turns[0],
+                      expect=scenario.persona, reply=run["replies"][-1] if run["replies"] else "", model=run["model"])
         print(f"\n=== {scenario.name}: mean {mean:.2f} checks {[(c[0], c[1]) for c in check_results]}")
         print(run["transcript"])
         if grade and grade.issues:

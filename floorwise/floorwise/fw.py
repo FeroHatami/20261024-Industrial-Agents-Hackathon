@@ -8,7 +8,8 @@
   fw submit                 answer the public test set -> submissions/team_floorwise_test.csv
   fw bench B Q OUT          Sunday run: building dir B, questions file Q, answers file OUT (.json/.csv)
   fw chat [B]               talk to a building in the terminal
-  fw eval SUITE [args]      one eval suite (routes solver parser e2e e2e_basic robust metamorphic build interaction report)
+  fw convo [--quick]        trick/safety questions + dataset questions through the chat agent (uses Claude; capped at 3M tokens)
+  fw eval SUITE [args]      one eval suite (routes solver parser e2e e2e_basic robust metamorphic build interaction chat_gold trick report)
 
 .env is loaded automatically."""
 
@@ -122,6 +123,14 @@ def submit() -> int:
     return run([sys.executable, "-m", "floorwise.cli", str(DATA / "test"), str(out)])
 
 
+def convo(args: list[str]) -> int:
+    """The two conversation suites the Lab replays: trick/safety scenarios and gold questions in chat."""
+    os.environ.setdefault("FLOORWISE_MAX_TOKENS", "3000000")
+    quick = "--quick" in args
+    code = run([sys.executable, "-m", "eval", "trick", *(["--category", "safety", "honesty"] if quick else [])])
+    return run([sys.executable, "-m", "eval", "chat_gold", "--split", "dev", "--per-kind", "1" if quick else "2"]) or code
+
+
 def main() -> None:
     load_env()
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")  # Windows consoles default to cp1252
@@ -147,6 +156,8 @@ def main() -> None:
         sys.exit(run([sys.executable, "-m", "floorwise.cli", *rest]))
     if command == "chat":
         sys.exit(run([sys.executable, "-m", "floorwise.agent.chat", *(rest or [str(DEFAULT_BUILDING)])]))
+    if command == "convo":
+        sys.exit(convo(rest))
     if command == "eval":
         sys.exit(run([sys.executable, "-m", "eval", *rest]))
     print(f"unknown command '{command}'\n{__doc__}")

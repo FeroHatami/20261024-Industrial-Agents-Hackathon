@@ -43,6 +43,7 @@ Why: LLMs are unreliable at geometry (FloorplanQA, ICML 2026), and the benchmark
 | `floorwise/cli.py` | `run_benchmark` (Sunday command) | verified offline |
 | `floorwise/fw.py` | `fw`: the one command | verified |
 | `eval/` | eval suites L0–L7, ledger, report | see `docs/EVALS.md` |
+| `eval/convo.py`, `eval/chat_gold.py`, `eval/trick.py` | conversation recorder; gold questions through the chat agent (computed → said → shown); trick/safety scenarios | written 2026-10-24, logic tested with a stub agent; **first live run pending** |
 | `server/app.py` | FastAPI: geometry, sessions, route/close/door, SSE chat, build | tested; chat live on Groq |
 | `server/checks.py` | the Lab's inspection sheet: every check in plain words, target, cost, grading group | |
 | `server/lab.py` | Benchmark Lab API: runs, compare, dataset, launch suites with live logs | tested |
@@ -66,6 +67,7 @@ uv run fw ui-test            # Playwright UI tests (desktop + phone) against a f
 uv run fw submit             # regenerate submissions/team_floorwise_test.csv
 uv run fw bench B Q OUT      # Sunday run (see BENCHMARK.md)
 uv run fw eval <suite> ...   # one suite (docs/EVALS.md)
+uv run fw convo [--quick]    # trick/safety + gold-in-chat suites (Claude); replay in /lab
 ```
 
 ## Rules for changes

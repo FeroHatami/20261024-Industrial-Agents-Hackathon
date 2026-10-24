@@ -4,6 +4,7 @@ import { FloorRail } from "../components/FloorRail";
 import { PlanView } from "../components/PlanView";
 import { api, lab, type RunSummary } from "../lib/api";
 import type { Geometry, Route } from "../lib/types";
+import ConversationDetail, { human } from "./Conversation";
 import { PageHead, pct } from "./Lab";
 
 /** One run: score by kind and source, filterable items, and a drill-down with the trace drawn on the plan. */
@@ -26,6 +27,16 @@ export default function RunDetail() {
   const s = data.summary;
   const selected = data.rows.find((r) => r.id === selectedId) ?? null;
   const ci = s.ci95_clustered ?? s.ci95_wilson;
+  const conversational = data.rows.some((r) => Array.isArray(r.turns));
+  const byCheck: Record<string, { correct?: number; wrong?: number }> = {};
+  for (const r of data.rows) {
+    const marks: [string, boolean][] = (r.checks ?? []).map((c: any) => [human(String(c[0])), !!c[1]]);
+    if (r.judge) marks.push(["Judge", !!r.judge.passed]);
+    for (const [name, ok] of marks) {
+      const entry = (byCheck[name] ??= {});
+      entry[ok ? "correct" : "wrong"] = (entry[ok ? "correct" : "wrong"] ?? 0) + 1;
+    }
+  }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -38,8 +49,10 @@ export default function RunDetail() {
           <p className="mt-1 text-[15px] text-ink-3">{s.correct} of {s.total} items{ci ? ` · 95 % ${pct(ci[0])}–${pct(ci[1])}` : ""}</p>
           {s.usage?.input_tokens ? <p className="mt-1 text-[14px] text-ink-3">{s.usage.input_tokens.toLocaleString()} in / {(s.usage.output_tokens ?? 0).toLocaleString()} out tokens</p> : null}
         </div>
-        <Breakdown title="By kind" table={s.by_kind} active={kind} onPick={setKind} />
-        {s.by_source && <Breakdown title="By source" table={s.by_source} active={source} onPick={setSource} />}
+        <Breakdown title={conversational ? "By category" : "By kind"} table={s.by_kind} active={kind} onPick={setKind} />
+        {conversational && Object.keys(byCheck).length > 0
+          ? <Breakdown title="By check (every item, every check)" table={byCheck} active="" onPick={() => {}} />
+          : s.by_source && <Breakdown title="By source" table={s.by_source} active={source} onPick={setSource} />}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-y border-ink bg-white px-6 py-2.5">
         {(["", "wrong", "correct"] as const).map((o) => (
@@ -60,8 +73,14 @@ export default function RunDetail() {
                 <tr key={r.id} onClick={() => setParams({ item: r.id })}
                   className={`cursor-pointer border-b border-concrete-3 ${r.id === selectedId ? "bg-mark/40" : "hover:bg-white"}`}>
                   <td className="w-8 px-3 py-1.5 text-center font-bold">{r.correct === true ? <span className="text-escape" aria-label="correct">✓</span> : r.correct === false ? <span className="text-signal" aria-label="wrong">✕</span> : "·"}</td>
-                  <td className="py-1.5 pr-3"><span className="font-medium">{r.id}</span><span className="ml-2 text-ink-3">{r.kind}</span>
-                    {r.question && <span className="block truncate text-[13px] text-ink-3">{r.question}</span>}
+                  <td className="py-1.5 pr-3"><span className="font-medium">{r.scenario ? human(r.scenario) : r.id}</span><span className="ml-2 text-ink-3">{r.kind}</span>
+                    {r.question && <span className="block truncate text-[13px] text-ink-3">{r.asked ?? r.question}</span>}
+                    {Array.isArray(r.checks) && r.checks.length > 0 && (
+                      <span className="mt-0.5 flex gap-[3px]" aria-label="checks">
+                        {r.checks.map((c: any, i: number) => <span key={i} title={`${human(String(c[0]))}: ${c[2]}`} className={`h-2 w-4 ${c[1] ? "bg-escape" : "bg-signal"}`} />)}
+                        {r.judge && <span title={`Judge: ${r.judge.reason}`} className={`h-2 w-4 rounded-full ${r.judge.passed ? "bg-escape" : "bg-signal"}`} />}
+                      </span>
+                    )}
                     {r.error && <span className="block truncate text-[13px] text-signal">{r.error}</span>}
                   </td>
                 </tr>
@@ -69,7 +88,9 @@ export default function RunDetail() {
             </tbody>
           </table>
         </div>
-        <div className="bg-white lg:sticky lg:top-0 lg:h-screen">{selected ? <ItemDetail row={selected} /> : <p className="p-6 text-ink-3">Select an item to see its question, the expected and given answer, the parse trace and the places on the plan.</p>}</div>
+        <div className="bg-white lg:sticky lg:top-0 lg:h-screen">{selected ? (Array.isArray(selected.turns) ? <ConversationDetail row={selected} /> : <ItemDetail row={selected} />) : <p className="p-6 text-ink-3">{conversational
+          ? "Select a conversation to replay it: what was asked, every tool call and result, the reply, each check, and the plan exactly as the person saw it after each turn."
+          : "Select an item to see its question, the expected and given answer, the parse trace and the places on the plan."}</p>}</div>
       </div>
     </div>
   );

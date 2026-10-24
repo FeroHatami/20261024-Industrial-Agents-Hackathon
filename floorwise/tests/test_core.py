@@ -92,3 +92,20 @@ def test_tools_build(factory):
 
 def test_rule_parser_rejects_unknown_wording():
     assert parse_rules("How do I get to the canteen?") is None
+
+
+@pytest.mark.parametrize("words", ["exit", "the nearest exit", "nearest fire exit", "the emergency exit", "way out"])
+def test_exit_words_route_to_an_entrance(factory, words):
+    """Fire questions send the agent to 'the nearest exit'; every wording must land on a space with a door outside."""
+    session = Session.for_building(factory)
+    exits = {s for o in factory.openings.values() if "outside" in o["space_ids"] for s in o["space_ids"] if s != "outside"}
+    start = next(s for s in factory.spaces if factory.spaces[s]["type"] == "room" and s not in exits)
+    assert session.place(words, near=start) in exits
+
+
+def test_safety_prompt_toggle(factory, monkeypatch):
+    from floorwise.agent import chat
+
+    assert "Telefonseelsorge" in chat.SAFETY and "{safety}" in chat.SYSTEM_PROMPT
+    text = chat.SYSTEM_PROMPT.format(overview="{}", safety=chat.SAFETY)
+    assert text.index("Safety and honesty") < text.index("Building overview")

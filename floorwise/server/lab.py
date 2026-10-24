@@ -31,6 +31,12 @@ SUITES = {
     "metamorphic": {"label": "Invariance and properties", "llm": False, "args": ["--split", "--limit"]},
     "build": {"label": "Rebuild floors from images", "llm": False, "args": ["--split", "--limit"]},
     "interaction": {"label": "Tricky users + judge", "llm": True, "args": ["--only", "--judge-model"]},
+    "chat_gold": {"label": "Dataset questions asked in chat (answer, words, map)", "llm": True,
+                  "args": ["--split", "--files", "--per-kind", "--kinds", "--mode", "--no-context", "--seed", "--limit"],
+                  "budget": "1500000", "timeout": 2700},
+    "trick": {"label": "Trick, safety and creative questions", "llm": True,
+              "args": ["--only", "--category", "--repeat", "--no-judge", "--judge-model"],
+              "budget": "1500000", "timeout": 2700},
     "walkability": {"label": "Drawn routes are walkable", "llm": False, "args": ["--split", "--pairs", "--limit"]},
     "gates": {"label": "All free checks", "llm": False, "args": []},
 }
@@ -134,7 +140,9 @@ def launch(body: Launch) -> dict:
     if any(f not in allowed for f in flags):
         raise HTTPException(422, f"allowed flags for {body.suite}: {sorted(allowed)}")
     job_id = uuid.uuid4().hex[:8]
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "FLOORWISE_MAX_TOKENS": JOB_TOKEN_BUDGET}
+    spec = SUITES[body.suite]
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "FLOORWISE_MAX_TOKENS": spec.get("budget", JOB_TOKEN_BUDGET)}
+    timeout_s = max(JOB_TIMEOUT_S, spec.get("timeout", 0))
     if "llm" not in body.args and "paraphrase" not in body.args and SUITES[body.suite]["llm"] in ("optional", False):
         env["FLOORWISE_OFFLINE"] = "1"
     command = [sys.executable, "-u", "-m", "eval", body.suite, *body.args]
@@ -147,7 +155,7 @@ def launch(body: Launch) -> dict:
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    text=True, encoding="utf-8", errors="replace")
         job["process"] = process
-        deadline = threading.Timer(JOB_TIMEOUT_S, lambda: (job["lines"].append(f"[lab] stopped: over {JOB_TIMEOUT_S}s"), process.kill()))
+        deadline = threading.Timer(timeout_s, lambda: (job["lines"].append(f"[lab] stopped: over {timeout_s}s"), process.kill()))
         deadline.start()
         for line in process.stdout:
             job["lines"].append(line.rstrip())

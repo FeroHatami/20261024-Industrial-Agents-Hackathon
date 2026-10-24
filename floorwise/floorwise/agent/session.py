@@ -67,9 +67,10 @@ class Session:
         try:
             return self.space(mention)
         except R.ResolveError as error:
-            key = R.normalise(re.sub(r"^(the|a|an|nearest|closest)\s+", "", R.normalise(mention)))
+            key = R.normalise(re.sub(r"^((the|a|an|nearest|closest|next)\s+)+", "", R.normalise(mention)))
             rooms = {a["space_id"] for a in b.assets.values() if R.normalise(a["name"]) == key}
-            if key in ("exit", "entrance", "way out", "outside", "main entrance"):
+            if key in ("exit", "exits", "entrance", "way out", "outside", "main entrance", "building exit", "emergency exit",
+                       "fire exit", "escape route", "assembly point") or re.fullmatch(r"(\w+ )?(exit|way out)s?", key):
                 rooms = {s for o in b.openings.values() if "outside" in o["space_ids"] for s in o["space_ids"] if s != "outside"}
             if not rooms:
                 rooms = {a["space_id"] for a in b.assets.values()

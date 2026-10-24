@@ -139,6 +139,8 @@ const PRESETS: Record<string, string[]> = {
   metamorphic: ["--split", "dev"],
   build: ["--split", "dev", "--limit", "15"],
   interaction: [],
+  chat_gold: ["--split", "dev", "--per-kind", "2"],
+  trick: [],
 };
 
 function Launcher({ suites, onDone }: { suites: Record<string, { label: string; llm: boolean | string; args: string[] }>; onDone: () => void }) {

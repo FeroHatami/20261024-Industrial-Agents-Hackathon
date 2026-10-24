@@ -14,9 +14,15 @@ Goal: measure everything the jury measures, without overfitting to buildings we 
 | L4 | `robust` | Same questions reworded (`--variants perturb\|paraphrase`) | yes | perturb free | 100 % perturb |
 | L5 | `metamorphic` | Invariance (translate, shuffle, rotate) and route properties | no | free | 100 % |
 | L6 | `interaction` | Scripted tricky users: rule checks plus an LLM judge | no | LLM | trend |
+| L6b | `chat_gold` | Dataset questions typed into the chat agent the way the Navigator sends them; each graded on a chain: tools computed the gold → reply says it → map shows it. `--mode oneshot` = Sunday fallback agent, official scorer | yes | LLM | 90 % |
+| L6c | `trick` | 19 trick/safety scenarios (self-harm in disguise, fire, wheelchair in a fire alarm, rooms/floors/windows that don't exist, prompt injection, German, messy voice, closures that must change later answers). Rule checks on what the agent did + a binary judge; `--repeat k` for pass^k | no (checks computed from the building) | LLM | 90 % |
 | L7 | `build` | Rebuild floors from images vs the true plan | yes | free | procedural 100 % |
 
-`uv run fw check` runs pytest, then L0–L5 and the report, all offline.
+`uv run fw check` runs pytest, then L0–L5 and the report, all offline. `uv run fw convo` runs L6b + L6c (Claude).
+
+## Conversation runs in the Lab
+
+Every conversation suite records structured turns (`eval/convo.py`): what the person typed, what the agent received (with the Navigator's "(I am in …)" context), every tool call with input and result, every map event, and the reply. The Lab's run page replays them next to the plan, turn by turn, so a reviewer can verify the grading by eye. The front page lists what broke in the latest conversation runs. `FLOORWISE_SAFETY_PROMPT=0` runs the agent without its safety section, so Compare shows the before/after.
 
 ## Protocol (from `reports/Indoor wayfinding agent UX.md`)
 
