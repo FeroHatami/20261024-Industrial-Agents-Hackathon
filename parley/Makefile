@@ -27,3 +27,12 @@ web-build:
 	@if [ -f code/web/package.json ]; then cd code/web && npm run lint && npm run build; else echo "no web app yet"; fi
 
 check: test lint web-build
+
+demo:
+	@if [ -f code/web/package.json ] && [ ! -f code/web/dist/index.html ]; then cd code/web && npm run build; fi
+	@(sleep 2 && open http://localhost:$(PORT) >/dev/null 2>&1 || true) &
+	cd code/parley && SIM_DEMO_DELAY_S=$${SIM_DEMO_DELAY_S:-1.5} .venv/bin/python -m parley.cli serve --port $(PORT)
+
+dev:
+	@echo "API on :8000 (reload) and the web app on :5173"
+	cd code/parley && (SIM_DEMO_DELAY_S=$${SIM_DEMO_DELAY_S:-1.5} .venv/bin/python -m parley.cli serve --port 8000 --reload &) ; cd code/web && npm run dev

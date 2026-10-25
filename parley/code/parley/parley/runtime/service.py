@@ -6,13 +6,50 @@ autonomy policy, one decision per approval) holds for the UI, the API and the ch
 
 import json
 
-from ..config import RUNS_DIR
 from ..core.domain import Policy
 from ..knowledge.cases import get_case
 from ..knowledge.dossier import build_world_dossier
 from ..knowledge.intake import case_from_email
+from . import timeline
 from .bench import latest_bench
 from .events import read_events
+
+TYPE_LABEL = {
+    "price_increase": "Price ↑",
+    "renewal": "Renewal",
+    "rfq": "RFQ",
+    "bundling": "Bundle",
+    "raw_material": "Raw material",
+    "capacity": "Capacity",
+    "quality": "Quality",
+}
+AGENT_ROWS = [
+    {"chat_id": "agent--researcher", "name": "Researcher", "blurb": "Dossiers and evidence"},
+    {"chat_id": "agent--analyst", "name": "Analyst", "blurb": "Reads supplier e-mails"},
+    {"chat_id": "agent--writer", "name": "Writer", "blurb": "Drafts our e-mails"},
+]
+
+
+def _preview(m):
+    text = (m["body"] or "").strip().split("\n")
+    line = next((ln for ln in text if ln.strip() and not ln.lower().startswith(("dear", "guten tag", "thank you"))), "")
+    return (line or m["subject"] or "")[:110]
+
+
+def _first_c(svc, case, msg):
+    if not msg or not msg["term_sheets"]:
+        return None
+    from arena_kit.docs import standard_terms
+
+    from ..core.cost import total_cost
+    from ..core.pricing import default_standard
+
+    try:
+        standard = {**default_standard(case), **standard_terms([msg["raw"]])}
+        c = total_cost(case, msg["term_sheets"][0]["terms"], standard)
+        return None if c == float("inf") else c
+    except Exception:
+        return None
 
 
 class ReadOnlyError(PermissionError):
@@ -59,12 +96,147 @@ class AppService:
     def events(self, case_id, after_id=0):
         return self.store.events(case_id, after_id)
 
+    # -- chats (the left list and the timelines) --------------------------------------------------
+
+    @staticmethod
+    def thread_chat_id(case_id, sid):
+        return f"thread--{case_id.split(':')[-1]}--{sid.split(':')[-1]}"
+
+    @staticmethod
+    def parse_chat_id(chat_id):
+        kind, _, rest = chat_id.partition("--")
+        if kind == "thread":
+            short, _, sid = rest.partition("--")
+            return "thread", f"case:{short}", f"sup:{sid}"
+        return kind, rest, None
+
+    def chats(self):
+        """Pinned Copilot, one row per thread (grouped by case), and the internal agents."""
+        threads = []
+        parties = self.store.parties()
+        pending = self.store.approvals("pending")
+        for row in self.store.list_cases():
+            if row["status"] == "ready":
+                continue
+            case = self.store.get_case(row["case_id"])["case_file"]
+            part = self.world.part(case["parts"][0]) or {}
+            result = row["result"] or {}
+            for t in self.store.threads(row["case_id"]):
+                chat_id = self.thread_chat_id(row["case_id"], t["supplier_id"])
+                msgs = self.store.messages(row["case_id"], t["thread_id"])
+                if not msgs:
+                    continue
+                last, first_in = msgs[-1], next((m for m in msgs if m["direction"] == "in"), None)
+                status = t["status"]
+                if any(a["case_id"] == row["case_id"] and a["thread_id"] == t["thread_id"] for a in pending):
+                    status = "waiting_approval"
+                elif row["status"] == "done":
+                    status = (
+                        "agreed" if result.get("deal") and result.get("supplier_id") == t["supplier_id"] else "lost"
+                    )
+                elif row["status"] in ("paused", "killed", "error", "suggest_only"):
+                    status = row["status"]
+                opening = _first_c(self, case, first_in)
+                saved = None
+                if row["status"] == "done" and result.get("supplier_id") == t["supplier_id"] and result.get("c_deal"):
+                    saved = (result.get("c_open") or 0) - result["c_deal"]
+                elif opening and t["standing_c"]:
+                    saved = max(0.0, opening - t["standing_c"])
+                last_read = self.store.get_read(chat_id)
+                threads.append(
+                    {
+                        "chat_id": chat_id,
+                        "case_id": row["case_id"],
+                        "case_title": row["title"],
+                        "case_type": row["type"],
+                        "type_label": TYPE_LABEL.get(row["type"], row["type"]),
+                        "case_status": row["status"],
+                        "supplier_id": t["supplier_id"],
+                        "supplier_name": (parties.get(t["supplier_id"]) or {}).get("name") or t["supplier_id"],
+                        "category": part.get("category"),
+                        "status": status,
+                        "preview": _preview(last),
+                        "last_ts": timeline._ts(last["created_at"]),
+                        "unread": sum(m["direction"] == "in" and m["id"] > last_read for m in msgs),
+                        "saved_eur": round(saved, 2) if saved else None,
+                        "category_goal": case["buyer"].get("category_goal"),
+                    }
+                )
+        threads.sort(key=lambda r: -r["last_ts"])
+        return {
+            "copilot": {"chat_id": "copilot", "name": "Buyer Copilot"},
+            "threads": threads,
+            "agents": AGENT_ROWS,
+            "approvals": len(pending),
+        }
+
+    def chat_messages(self, chat_id, case_id=None):
+        kind, a, b = self.parse_chat_id(chat_id)
+        if kind == "thread":
+            if self.store.get_case(a) is None:
+                raise KeyError(chat_id)
+            last_read = self.store.get_read(chat_id)
+            return timeline.thread_timeline(self.store, a, b, last_read)
+        if kind == "agent":
+            if a not in timeline.AGENT_KEYS:
+                raise KeyError(chat_id)
+            if not case_id:
+                return []
+            return timeline.agent_timeline(self.store, case_id, a)
+        raise KeyError(chat_id)
+
+    def mark_read(self, chat_id):
+        kind, case_id, sid = self.parse_chat_id(chat_id)
+        if kind != "thread":
+            return
+        msgs = self.store.messages(case_id, f"{sid}")
+        if msgs:
+            self.store.set_read(chat_id, max(m["id"] for m in msgs))
+
+    def figures(self, case_id):
+        """The savings card: opening C, best standing C, alternative, the result."""
+        row = self.store.get_case(case_id)
+        case = row["case_file"]
+        result = row["result"] or {}
+        opens, nows = [], []
+        for t in self.store.threads(case_id):
+            msgs = self.store.messages(case_id, t["thread_id"])
+            first_in = next((m for m in msgs if m["direction"] == "in"), None)
+            c = _first_c(self, case, first_in)
+            if c:
+                opens.append(c)
+            if t["standing_c"] and t["status"] not in ("walked_away", "no_bid"):
+                nows.append(t["standing_c"])
+        alt = (case["buyer"].get("alternative") or {}).get("terms", {})
+        c_alt = result.get("c_alt")
+        if c_alt is None and alt.get("unit_price"):
+            from ..core.cost import total_cost
+
+            c_alt = total_cost(case, alt)
+        c_open = result.get("c_open") or (min(opens) if opens else None)
+        c_now = result.get("c_deal") or (min(nows) if nows else None)
+        return {
+            "c_open": c_open,
+            "c_now": c_now,
+            "c_alt": c_alt,
+            "c_best": result.get("c_best"),
+            "saved_eur": round(c_open - c_now, 2) if c_open and c_now else None,
+            "saved_pct": round(100 * (c_open - c_now) / c_open, 2) if c_open and c_now else None,
+            "score": result.get("score"),
+            "deal": result.get("deal"),
+            "breakdown": result.get("cost_breakdown"),
+        }
+
+    def memory(self, supplier_id):
+        return self.store.memory(supplier_id)
+
     def bench(self):
         return latest_bench()
 
     def runs(self):
         rows = []
-        for d in sorted(RUNS_DIR.glob("*")) if RUNS_DIR.exists() else []:
+        root = self.runner.run_root
+        for d in sorted(root.glob("*")) if root.exists() else []:
             files = sorted(d.glob("*.jsonl"))
             if files:
                 rows.append({"run_id": d.name, "files": [f.name for f in files]})
@@ -93,6 +265,16 @@ class AppService:
         self.runner.create(case, level=level, env_kind=env_kind, env_config={"seed": seed})
         self.runner.start(case["case_id"])
         return case["case_id"]
+
+    async def run_bench(self):
+        """Run the simulator benchmark on every built case (a few seconds) and save it."""
+        self._write()
+        import asyncio
+
+        from .bench import run_bench
+
+        out = await asyncio.to_thread(run_bench, self.world)
+        return out["summary"] | {"stamp": out["stamp"]}
 
     def approve(self, approval_id, note="", by="buyer"):
         self._write()

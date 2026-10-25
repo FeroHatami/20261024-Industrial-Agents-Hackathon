@@ -56,6 +56,14 @@ class Copilot:
         if re.search(r"\b(pause|stop)\b", low) and case_id:
             self.svc.pause(case_id)
             return "pause", f"Paused {case_id}.", f"case {case_id} paused", [{"type": "pause", "case_id": case_id}]
+        if re.search(r"run (all |the )?(sims?|simulations?|bench\w*)", low):
+            out = await self.svc.run_bench()
+            data = (
+                f"{out['cases']} cases, {out['deals']} deals, average score {out['avg_score']:.2f} vs naive "
+                f"{out['avg_naive_score']:.2f}, guard violations {out['guard_violations']}, "
+                f"contradicted {out['contradicted']}"
+            )
+            return "bench", f"Ran the simulator benchmark: {data}.", data, [{"type": "bench"}]
         if re.search(r"\b(start|run|open|negotiate|begin)\b", low) and (m := CASE_REF.search(text)):
             return await self._start(m.group(1).upper(), low)
         if re.search(r"\bwhy\b|explain|how did you|reason", low):

@@ -134,6 +134,12 @@ class SupplierMemoryRow(Base):
     ts: Mapped[float] = mapped_column(Float, default=time.time)
 
 
+class ReadRow(Base):
+    __tablename__ = "reads"
+    chat_id: Mapped[str] = mapped_column(String, primary_key=True)
+    last_id: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class LlmUsageRow(Base):
     __tablename__ = "llm_usage"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -400,6 +406,15 @@ class Store:
         with self.session() as s:
             row = s.get(PolicyRow, case_id) or s.get(PolicyRow, "*")
             return Policy(level=row.level, **row.limits) if row else Policy()
+
+    def get_read(self, chat_id):
+        with self.session() as s:
+            row = s.get(ReadRow, chat_id)
+            return row.last_id if row else 0
+
+    def set_read(self, chat_id, last_id):
+        with self.session() as s:
+            s.merge(ReadRow(chat_id=chat_id, last_id=last_id))
 
     # -- memory and usage -------------------------------------------------------------------------
 

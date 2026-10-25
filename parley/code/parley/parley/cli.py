@@ -23,6 +23,10 @@ def build_parser() -> argparse.ArgumentParser:
     bn.add_argument("--env", choices=["sim"], default="sim")
     bn.add_argument("--cases", help="comma-separated case ids, e.g. P01,P05 (default: all)")
     bn.add_argument("--seed", type=int, default=0)
+    sv = sub.add_parser("serve", help="the API and the built cockpit on one port")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--reload", action="store_true", help="hot reload (development)")
     sm = sub.add_parser(
         "smoke-llm", help="one small negotiation with the real model (needs LLM_ENABLED=1 + key; <= 10 calls)"
     )
@@ -50,6 +54,11 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_bench(args)
     if args.cmd == "db":
         return cmd_db(args)
+    if args.cmd == "serve":
+        import uvicorn
+
+        uvicorn.run("parley.api.app:create_app", factory=True, host=args.host, port=args.port, reload=args.reload)
+        return 0
     if args.cmd == "smoke-llm":
         return cmd_smoke_llm(args)
     if not args.cmd:
