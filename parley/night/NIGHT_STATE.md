@@ -2,12 +2,14 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1–M8 are DONE (cockpit UI built, vitest 8 pass, Playwright 2 tests pass, screenshots in `night/screens/` reviewed). Start **M9 (seed, demo, docs)**:
-  1. `make seed` → `parley db seed`/new `parley seed` command: reset DB, pre-run P01 (price ↑), P05 (RFQ 3 bidders), P11 (quality) to completion (auto-approve via `runner.decide`, status `done`), leave one case in `waiting_approval` (e.g. P02 at L2) and one `ready` (P03...). Also run `parley bench --env sim` once so `/bench` is filled. LLM off. Make `make demo` seed automatically if the DB has no cases? (decide; seed must not wipe a user's DB silently — `make demo` should only seed when DB empty).
-  2. `RUN_ME.md` at repo root (prereqs, make setup/seed/demo/dev, real-LLM enablement, 3-min demo script, troubleshooting).
-  3. Vault: Roadmap + Phase notes statuses, `code/parley/PROGRESS.md`, Home.md status line, ADR-0005 (SQLite store), ADR-0006 (LocalMailbox first) from `_templates/ADR.md`.
-  4. §7 final acceptance (fresh-shell `make setup && make check`, `make seed && make demo`), `night/MORNING_REPORT.md`, `STATUS: DONE`.
-  Spare time after M9 (it is early: ~03:45 now, deadline 09:00): stretch list (S03 floor fix, supplier memory → dossier, /bench chart, copilot streaming, dark mode, PDF quote, ArenaEnv) and UI polish; check real-LLM smoke is impossible without key.
+- **M1–M9 are DONE and §7 acceptance passed at 03:50** (make check green: 140 py tests, ruff, web lint/vitest/build, Playwright 2 tests; `make seed`/`make demo` verified; RUN_ME.md, vault statuses, ADR-0005/0006, `night/MORNING_REPORT.md` written). STATUS is kept IN PROGRESS only so the loop continues with the **Stretch list**; when stretch is done (or <75 min remain, or two stretch items fail) set `STATUS: DONE` on line 1, refresh `night/MORNING_REPORT.md` (bench table, new items, test counts) and commit.
+- Stretch order (pick by value for the demo, one commit each, `make check` before each commit):
+  1. Supplier memory feeding the next dossier (`runtime/store.py` `memory(supplier_id)` → `knowledge/dossier.py` evidence line "last case: …"; test).
+  2. S03 floor fix (arena-sim score 0.53; `core/pricing.py`/negotiator floor estimate).
+  3. `/bench` chart in the web UI (score per case bars, dataviz skill).
+  4. Seeded-DB polish: check screenshots of seeded home (`/tmp` script pattern: playwright from `code/web/node_modules`, server `PARLEY_VAR` default) — unread counts on seeded chats are high (all unread), consider marking finished seeded chats as read.
+  5. Copilot token streaming, dark mode, PDF quote (fpdf2), ArenaEnv regression bench — only if time remains.
+- Seed facts: `parley seed [--if-empty] [--no-bench]` (`runtime/seed.py`; P01/P05/P11 at L3 auto-approved, P02 at L2 held, env_kind=mail, wipes `var/mail`); `make demo` runs `seed --if-empty`. UI/API default env_kind is now `mail` (LocalMailbox + SimBridge).
 - Web: `code/web` (Vite 8 + React 19 + TS strict + Tailwind 4 + TanStack Query + react-router + lucide). `npm run build|lint|test`; `make e2e` = build + `npx playwright test` (starts its own server on :8011 with PARLEY_VAR=/tmp/parley-e2e, writes `night/screens/*.png`). `make check` = pytest + ruff + web lint/vitest/build + e2e. Files: `src/App.tsx` (routes /, /chat/:id, /approvals, /bench, /settings, /replay/:runId), `components/{Sidebar,ChatList,ChatPane,AgentPane,CopilotPane,DetailsPane,NewNegotiation,Bubbles,TermSheetCard,ClaimChips,SideSheet,Toast,ErrorBoundary,ui}.tsx`, `hooks/useStream.ts` (single SSE → invalidates queries), `api.ts`, `types.ts`, `lib/format.ts`.
 - **API contract for the UI** (all under /api; implemented in `parley/api/app.py`, tested in `tests/test_api.py`):
   - `GET /health`; `GET /cases` (rows: case_id,title,type,status(ready|running|waiting_approval|paused|suggest_only|done|killed|error),result,policy,pending_approvals…); `POST /cases` {case_ref|email, level?, env_kind='sim'|'mail', seed?} → {case_id} (starts it; 422 for unmatched pasted e-mail); `GET /cases/{id}` (id may be `P01` or `case:P01`: row + case_file + threads + approvals + `figures` {c_open,c_now,c_alt,c_best,saved_eur,saved_pct,score,deal,breakdown} + `dossier` {tags,evidence,profile,contract,scorecard,quality,late_payments,history,…}); `GET /cases/{id}/dossier?supplier=`; `GET /cases/{id}/events`; `POST /cases/{id}/start|pause|resume|kill`; `GET /suppliers/{id}/memory`.
@@ -102,6 +104,7 @@ STATUS: IN PROGRESS
 ## Decisions
 - 03:40 UI: ready-but-not-started cases live in a collapsed "Ready to start (N)" sidebar group + the New-negotiation modal; thread chats exist only once a case started. Details pane starts closed below 1400 px width. Copilot context case = last opened thread's case. Tailwind 4 via `@tailwindcss/vite`; no storage APIs.
 - 03:40 Backend fixes found by the UI: naive-datetime timeline ordering (UTC), `GET /runs/{id}` JSON-safe (inf→null via `AppService.dump`), chat preview skips greetings/signatures, `figures.breakdown` falls back to the standing offer's breakdown.
+- 03:50 Default env for UI/API/seed is `mail` (so `var/mail/outbox` holds threaded .eml for demo runs, acceptance §7.5). `make demo` seeds only when no case has been started (never silently wipes a used DB); `make seed` resets.
 - 02:50 Added `code/parley/var/`, `node_modules/`, `code/web/dist/`, `night/STOP` to root `.gitignore` — runtime data and build output stay out of git (night/logs already ignored via night/.gitignore).
 - 02:50 Use the root `Makefile` (GNU make 3.81 present) — no scripts/*.sh fallback needed.
 
@@ -135,3 +138,4 @@ STATUS: IN PROGRESS
 - 03:16 M6 done: llm providers, analyst, LLM writer w/ guard+fallback, copilot, AppService, red-team tests, smoke-llm cmd — tests: 132 passed, ruff ok, web build: n/a
 - 03:25 M7 done: AppService, timeline, SSE, FastAPI routes (all covered), `parley serve`, Makefile demo/dev — tests: 136 passed, ruff ok, web build: n/a (M8 next); live smoke on :8765 OK
 - 03:41 M8 done: web cockpit (sidebar, chat, bubbles, term-sheet cards, claim chips, approvals, details, copilot, bench, settings, replay) + vitest 8 + Playwright 2 tests, screenshots in night/screens/ — tests: 139 py passed, ruff ok, web lint/vitest/build ok, e2e ok
+- 03:52 M9 done: `parley seed`, make seed/demo/bench/smoke, RUN_ME.md, ADR-0005/0006, vault statuses, morning report draft — tests: 140 py passed, ruff ok, web lint/vitest/build ok, e2e 2 passed; bench 22/22 avg 0.923 vs naive 0.0
