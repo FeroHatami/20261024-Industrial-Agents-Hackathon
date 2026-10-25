@@ -3,12 +3,7 @@ STATUS: IN PROGRESS
 
 ## Next iteration starts here
 - **M1–M9 are DONE and §7 acceptance passed at 03:50** (make check green: 140 py tests, ruff, web lint/vitest/build, Playwright 2 tests; `make seed`/`make demo` verified; RUN_ME.md, vault statuses, ADR-0005/0006, `night/MORNING_REPORT.md` written). STATUS is kept IN PROGRESS only so the loop continues with the **Stretch list**; when stretch is done (or <75 min remain, or two stretch items fail) set `STATUS: DONE` on line 1, refresh `night/MORNING_REPORT.md` (bench table, new items, test counts) and commit.
-- Stretch order (pick by value for the demo, one commit each, `make check` before each commit):
-  1. Supplier memory feeding the next dossier (`runtime/store.py` `memory(supplier_id)` → `knowledge/dossier.py` evidence line "last case: …"; test).
-  2. S03 floor fix (arena-sim score 0.53; `core/pricing.py`/negotiator floor estimate).
-  3. `/bench` chart in the web UI (score per case bars, dataviz skill).
-  4. Seeded-DB polish: check screenshots of seeded home (`/tmp` script pattern: playwright from `code/web/node_modules`, server `PARLEY_VAR` default) — unread counts on seeded chats are high (all unread), consider marking finished seeded chats as read.
-  5. Copilot token streaming, dark mode, PDF quote (fpdf2), ArenaEnv regression bench — only if time remains.
+- Stretch DONE: (1) supplier memory → dossier evidence + `memory` field (`AppService.dossier`), (2) S03 = won't fix (see Decisions), (3) `/bench` chart (`components/ScoreChart.tsx`), (4) seeded finished chats marked read. Remaining optional (one commit each, `make check` first): Copilot token streaming, dark mode, PDF quote (fpdf2), ArenaEnv regression bench (`parley.envs.arena` + `arena-sim`, see README), look at fresh screenshots in `night/screens/` for polish, refresh `night/MORNING_REPORT.md` (mention memory, bench chart, 141 tests). When done or <75 min left: set `STATUS: DONE` on line 1, refresh the report, commit.
 - Seed facts: `parley seed [--if-empty] [--no-bench]` (`runtime/seed.py`; P01/P05/P11 at L3 auto-approved, P02 at L2 held, env_kind=mail, wipes `var/mail`); `make demo` runs `seed --if-empty`. UI/API default env_kind is now `mail` (LocalMailbox + SimBridge).
 - Web: `code/web` (Vite 8 + React 19 + TS strict + Tailwind 4 + TanStack Query + react-router + lucide). `npm run build|lint|test`; `make e2e` = build + `npx playwright test` (starts its own server on :8011 with PARLEY_VAR=/tmp/parley-e2e, writes `night/screens/*.png`). `make check` = pytest + ruff + web lint/vitest/build + e2e. Files: `src/App.tsx` (routes /, /chat/:id, /approvals, /bench, /settings, /replay/:runId), `components/{Sidebar,ChatList,ChatPane,AgentPane,CopilotPane,DetailsPane,NewNegotiation,Bubbles,TermSheetCard,ClaimChips,SideSheet,Toast,ErrorBoundary,ui}.tsx`, `hooks/useStream.ts` (single SSE → invalidates queries), `api.ts`, `types.ts`, `lib/format.ts`.
 - **API contract for the UI** (all under /api; implemented in `parley/api/app.py`, tested in `tests/test_api.py`):
@@ -119,11 +114,13 @@ STATUS: IN PROGRESS
 - 03:25 core/pricing: packages now also ask for the tightest ppm, a chargeback ≥ cost_per_defect and the shortest lead time, and try every Incoterm option (fixes quality cases P11/P12 walking away).
 - 03:25 Case builder fixes: bundle alternative = sum of per-part quotes (or none); case refs use real `sc:70110@2026Q3` ids.
 
+- 04:00 S03 won't fix: arena-sim's script floors at 90 % of its opening price, unrelated to real cost; our engine accepts after two `agreed` replies (one-more-round rule) because probing further risks losing the standing offer (a new counter replaces it). Tuning to the toy script would overfit; Parley's own SimEnv is the benchmark.
+
 ## Known issues
 - Real-LLM smoke run not done: no ANTHROPIC_API_KEY available in the sandbox shell (`parley smoke-llm` implemented, exits with hint). With a key: `LLM_ENABLED=1 ANTHROPIC_API_KEY=... python -m parley.cli smoke-llm`.
 - MailEnv without a SimBridge (real mail) cannot resume after a restart and `send` returns None until the reply is polled (no waiting loop in the runner yet).
 - aiosmtpd 1.4 hangs on Python 3.12.13 here; SMTP tested against an in-process socketserver SMTP server instead.
-- S03 arena-sim score 0.53 (floor estimate too high) — stretch item.
+- S03 arena-sim score 0.12–0.53 (toy script floor, won't fix; see Decisions).
 
 ## Real LLM calls made by the app
 0 calls / $0.00
@@ -139,3 +136,4 @@ STATUS: IN PROGRESS
 - 03:25 M7 done: AppService, timeline, SSE, FastAPI routes (all covered), `parley serve`, Makefile demo/dev — tests: 136 passed, ruff ok, web build: n/a (M8 next); live smoke on :8765 OK
 - 03:41 M8 done: web cockpit (sidebar, chat, bubbles, term-sheet cards, claim chips, approvals, details, copilot, bench, settings, replay) + vitest 8 + Playwright 2 tests, screenshots in night/screens/ — tests: 139 py passed, ruff ok, web lint/vitest/build ok, e2e ok
 - 03:52 M9 done: `parley seed`, make seed/demo/bench/smoke, RUN_ME.md, ADR-0005/0006, vault statuses, morning report draft — tests: 140 py passed, ruff ok, web lint/vitest/build ok, e2e 2 passed; bench 22/22 avg 0.923 vs naive 0.0
+- 04:05 Stretch 1/3/4: supplier memory in dossier, /bench score chart, seeded chats marked read — tests: 141 py passed, ruff ok, web lint/vitest/build ok, e2e 2 passed

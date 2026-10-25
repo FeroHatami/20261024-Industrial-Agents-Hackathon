@@ -24,3 +24,10 @@ def test_seed_fills_the_demo_db(world, tmp_path, monkeypatch):
     assert len(store.messages("case:P05")) > 6  # an RFQ with several bidders
     out = sorted((tmp_path / "mail" / "outbox").glob("P01.*.eml"))
     assert out and b"In-Reply-To" in out[-1].read_bytes()  # threaded e-mails on disk
+    from parley.runtime.service import AppService
+
+    chats = AppService(store, None, world).chats()["threads"]
+    unread = {c["case_id"]: 0 for c in chats}
+    for c in chats:
+        unread[c["case_id"]] += c["unread"]
+    assert unread["case:P01"] == unread["case:P05"] == unread["case:P11"] == 0 and unread["case:P02"] > 0

@@ -3,6 +3,7 @@ import { BarChart3, Play } from "lucide-react";
 import { api } from "../api";
 import { eur } from "../lib/format";
 import { Button, Card, Empty, Skeleton } from "../components/ui";
+import { ScoreChart } from "../components/ScoreChart";
 
 export function BenchView() {
   const q = useQuery({ queryKey: ["bench"], queryFn: api.bench });
@@ -43,6 +44,9 @@ export function BenchView() {
                 <div className="mt-1 text-xl font-bold tabular-nums text-slate-900">{v}</div>
               </Card>
             ))}
+          </div>
+          <div className="mb-5">
+            <ScoreChart rows={b.rows} avg={b.summary.avg_score} />
           </div>
           <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
             <table className="w-full text-sm" data-testid="bench-table">

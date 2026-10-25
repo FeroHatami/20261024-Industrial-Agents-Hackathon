@@ -7,6 +7,7 @@ import shutil
 from ..config import MAIL_DIR
 from ..knowledge.cases import get_case
 from .factory import make_runner, register_cases
+from .service import AppService
 from .store import Store
 
 FINISHED = [("P01", "L3"), ("P05", "L3"), ("P11", "L3")]  # price increase, RFQ with 3 bidders, quality
@@ -54,6 +55,9 @@ async def seed_async(store=None, world=None, bench=True, log=print):
         runner.create(get_case(ref, runner.world), level=level, env_kind=ENV_KIND)
         log(f"running {ref} ({level}) ...")
         await _run_to_end(runner, store, case_id)
+        svc = AppService(store, runner, runner.world)
+        for t in store.threads(case_id):  # finished demo chats open as read; the held case keeps its unread badges
+            svc.mark_read(svc.thread_chat_id(case_id, t["supplier_id"]))
     ref, level = WAITING
     case_id = get_case(ref, runner.world)["case_id"]
     runner.create(get_case(ref, runner.world), level=level, env_kind=ENV_KIND)
