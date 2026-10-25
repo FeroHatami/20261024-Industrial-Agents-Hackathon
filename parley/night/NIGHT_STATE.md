@@ -2,18 +2,16 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- Iteration 1 (setup) is done. Start **M1, first unchecked task**.
-- Branch: `night/mvp`. Repo root = folder with `Home.md`. Engine: `code/parley/` (package `engine/`, 54 tests).
-- Commands: `cd code/parley && .venv/bin/python -m pytest -q` ; `.venv/bin/ruff check . && .venv/bin/ruff format --check .`
-  (`ruff format --check` is not yet clean on old code: run `ruff format engine tests` once in M1 and commit.)
-- `pyproject.toml` currently packages only `engine`; add `parley` to `[tool.hatch.build.targets.wheel] packages`,
-  add deps (sqlalchemy, fastapi, uvicorn, sse-starlette optional, aiosmtpd, pydantic) and re-run `.venv/bin/pip install -e .`.
-  Already in venv: anthropic 2.3.0, fastapi 0.162, uvicorn 0.54, pydantic 2.14, httpx 0.28, pytest, ruff. Missing: sqlalchemy, aiosmtpd.
-- Arena kit is installed editable in the venv (`import arena_kit` works); `arena_kit.cost.total_cost` is the exact C.
-- World data: `resources/tacto-arena-kit/data/world.sqlite` (read-only, open with `?mode=ro` URI), `facts.json`.
-- **TIME IS TIGHT** (≈6 h for M1–M9). Priority rule: a thin, working end-to-end demo (cases → sim negotiation → DB → API → UI)
-  beats depth. Keep M1 to ≈30 min (shims + domain + env protocol, no big rewrites). If a milestone overruns its target by
-  > 20 min, cut its remaining depth items into "Known issues" and move on. Hard rule from the loop: < 75 min left → M9 only.
+- M1 is DONE. Start **M2, first unchecked task**: `code/parley/parley/knowledge/world.py` (read-only world.sqlite + facts).
+- Branch `night/mvp`. Run from repo root: `make check` (pytest + ruff + web build when code/web exists). Python: `code/parley/.venv/bin/python`.
+- Layout now: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py`; `engine/*.py` are `sys.modules` alias shims.
+  Paths: `knowledge/dossier.py` has REPO/DEFAULT_DB (world.sqlite under resources/tacto-arena-kit/data); `envs/arena.py` has PROJECT/REPO/WORLD.
+- `core/threads.py` = pure latest/standing/live_threads/moves_left (arena helpers copied, so only envs/arena.py imports arena_kit.play/client).
+- `agents/negotiator.py` = the Negotiator (decide(case, threads)); still takes a `facts` + `db_path`; `core/strategy.py` StrategyConfig feeds pricing constants.
+- `core/guard.py` = outgoing-message guard (IDs/leaks/length); arena GuardedClient (final-mode guard) lives in `envs/arena.py`.
+- `parley/cli.py` has only `--help` and `arena` passthrough; add `cases`, `dossier`, `bench`, `db`, `serve`, `smoke-llm` in later milestones.
+- **TIME IS TIGHT**: thin end-to-end demo beats depth. If a milestone overruns by >20 min, cut depth into Known issues. < 75 min left → M9 only.
+- Tests live in `code/parley/tests/` (conftest has `make_case`, `KIT`, `FACTS_PATH`, a `facts` fixture).
 
 ## Toolchain
 - Python 3.12.13 (`/opt/homebrew/bin/python3.12`), venv `code/parley/.venv`
@@ -23,11 +21,11 @@ STATUS: IN PROGRESS
 ## Milestones
 
 ### M1 Core restructure — target 03:30
-- [ ] Create `code/parley/parley/` with `core/ knowledge/ agents/ envs/ runtime/ api/` + `cli.py`; move engine code (claims, pricing, guard→core; dossier→knowledge; writer→agents; events→runtime; arena client/guarded client/runner arena bits→envs/arena.py). `engine/*.py` become re-export shims; 54 old tests green unchanged.
-- [ ] `core/domain.py` (pydantic v2): Case (+`.to_kit()`/`from_kit()`, compatible with sim_cases schema), Party, Part, TermSheet, Message, Thread, Analysis, Move, Policy, Result.
-- [ ] `envs/base.py` Environment protocol (open/send/attachment/close/threads); `core/strategy.py` StrategyConfig dataclass (anchor step, concessions 0.5→0.75→0.9→1.0, one-more-round, max rounds).
-- [ ] Architecture tests: no `arena_kit.client`/`arena_kit.play` import outside `parley/envs/arena.py`; `parley/core` imports no I/O/LLM modules (no sqlite3, httpx, anthropic, requests, socket, smtplib).
-- [ ] `ruff format` + pyproject update (package `parley`, deps), root `Makefile` skeleton (setup, test, lint, check).
+- [x] Create `code/parley/parley/` with `core/ knowledge/ agents/ envs/ runtime/ api/` + `cli.py`; move engine code (claims, pricing, guard→core; dossier→knowledge; writer→agents; events→runtime; arena client/guarded client/runner arena bits→envs/arena.py). `engine/*.py` become re-export shims; 54 old tests green unchanged.
+- [x] `core/domain.py` (pydantic v2): Case (+`.to_kit()`/`from_kit()`, compatible with sim_cases schema), Party, Part, TermSheet, Message, Thread, Analysis, Move, Policy, Result.
+- [x] `envs/base.py` Environment protocol (open/send/attachment/close/threads); `core/strategy.py` StrategyConfig dataclass (anchor step, concessions 0.5→0.75→0.9→1.0, one-more-round, max rounds).
+- [x] Architecture tests: no `arena_kit.client`/`arena_kit.play` import outside `parley/envs/arena.py`; `parley/core` imports no I/O/LLM modules (no sqlite3, httpx, anthropic, requests, socket, smtplib).
+- [x] `ruff format` + pyproject update (package `parley`, deps), root `Makefile` skeleton (setup, test, lint, check).
 (Done when: old+new tests green, ruff clean, `python -m parley.cli --help` works.)
 
 ### M2 Knowledge — target 04:15
@@ -90,6 +88,9 @@ STATUS: IN PROGRESS
 - 02:50 Added `code/parley/var/`, `node_modules/`, `code/web/dist/`, `night/STOP` to root `.gitignore` — runtime data and build output stay out of git (night/logs already ignored via night/.gitignore).
 - 02:50 Use the root `Makefile` (GNU make 3.81 present) — no scripts/*.sh fallback needed.
 
+- 03:05 negotiator lives in `parley/agents/negotiator.py` (not core): it needs dossier (sqlite) and events. engine.guard shim → envs.arena (it holds GuardedClient); engine.writer shim → agents.writer which re-exports guard from core.guard.
+- 03:05 pyproject package renamed `parley` (script `parley = parley.cli:main`, kept `cockpit-engine`); deps added: pydantic, sqlalchemy, fastapi, uvicorn, anthropic, httpx; dev: aiosmtpd, pytest-asyncio.
+
 ## Known issues
 - S03 arena-sim score 0.53 (floor estimate too high) — stretch item.
 
@@ -98,3 +99,4 @@ STATUS: IN PROGRESS
 
 ## Log
 - 02:50 Iteration 1: toolchain checked, baseline 54 passed, ruff ok; state file + plan written.
+- 03:05 M1 done: parley/ package + shims, domain, Environment protocol, StrategyConfig, architecture tests, Makefile — tests: 62 passed, ruff ok, web build: n/a
