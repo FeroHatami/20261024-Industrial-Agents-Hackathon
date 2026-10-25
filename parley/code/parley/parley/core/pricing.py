@@ -9,6 +9,7 @@ cost us less than the supplier's standing offer, keep the must-haves and beat th
 """
 
 from dataclasses import dataclass
+from itertools import product
 
 from .cost import closing_terms, complete_offer, must_haves_ok, supplier_value, total_cost
 from .strategy import DEFAULT as CFG
@@ -94,12 +95,30 @@ def alternative_cost(case):
 
 
 def _levers(case):
-    """The trade-offs we can offer: payment days and contract length, when the case lets us."""
+    """The trade-offs we can offer: payment days, contract length and Incoterm (the supplier prices them in)."""
     opts = case.get("term_options") or {}
     negotiable = set(case.get("negotiable") or [])
     pays = opts.get("payment_days") if "payment_days" in negotiable else None
     months = opts.get("contract_months") if "contract_months" in negotiable else None
-    return list(pays or [case["buyer"]["reference_payment_days"]]), list(months or [None])
+    incos = opts.get("incoterm") if "incoterm" in negotiable else None
+    return list(pays or [case["buyer"]["reference_payment_days"]]), list(months or [None]), list(incos or [None])
+
+
+def _asks(case):
+    """Terms we simply ask for because they cost the supplier nothing in cash (its value model ignores them)
+    or little: the tightest quality commitment, a chargeback that covers a defect, the shortest lead time."""
+    opts = case.get("term_options") or {}
+    negotiable = set(case.get("negotiable") or [])
+    asks = {}
+    if "ppm_commitment" in negotiable and opts.get("ppm_commitment"):
+        asks["ppm_commitment"] = min(opts["ppm_commitment"])
+    if "chargeback_eur_per_complaint" in negotiable and opts.get("chargeback_eur_per_complaint"):
+        per_defect = case["buyer"].get("cost_per_defect", 0)
+        enough = [o for o in opts["chargeback_eur_per_complaint"] if o >= per_defect]
+        asks["chargeback_eur_per_complaint"] = min(enough) if enough else max(opts["chargeback_eur_per_complaint"])
+    if "lead_time_days" in negotiable and opts.get("lead_time_days"):
+        asks["lead_time_days"] = min(opts["lead_time_days"])
+    return asks
 
 
 @dataclass(frozen=True)
@@ -116,23 +135,25 @@ def packages(case, offer_terms, model, step, c_offer, c_alt):
     base = complete_offer(case, offer_terms)
     their = value(case, base, model)
     target = target_value(model, their, step)
-    pays, months = _levers(case)
+    pays, months, incos = _levers(case)
+    asks = _asks(case)
     best = {}
-    for pd in pays:
-        for mo in months:
-            t = {**base, "payment_days": pd}
-            if mo is not None:
-                t["contract_months"] = mo
-            price = price_for_value(case, t, model, target)
-            if price is None:
-                continue
-            t = complete_offer(case, {**t, "unit_price": price})
-            c = cost(case, t, model)
-            if c >= min(c_offer, c_alt) or not must_haves_ok(case, t, model.standard):
-                continue
-            key = tuple(sorted((k, str(v)) for k, v in t.items() if k != "unit_price"))
-            if key not in best or c < best[key].c:
-                best[key] = Package(t, c, round(value(case, t, model), 2), step)
+    for pd, mo, inco in product(pays, months, incos):
+        t = {**base, **asks, "payment_days": pd}
+        if mo is not None:
+            t["contract_months"] = mo
+        if inco is not None:
+            t["incoterm"] = inco
+        price = price_for_value(case, t, model, target)
+        if price is None:
+            continue
+        t = complete_offer(case, {**t, "unit_price": price})
+        c = cost(case, t, model)
+        if c >= min(c_offer, c_alt) or not must_haves_ok(case, t, model.standard):
+            continue
+        key = tuple(sorted((k, str(v)) for k, v in t.items() if k != "unit_price"))
+        if key not in best or c < best[key].c:
+            best[key] = Package(t, c, round(value(case, t, model), 2), step)
     return sorted(best.values(), key=lambda p: p.c)[:MAX_PACKAGES]
 
 

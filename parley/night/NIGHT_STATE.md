@@ -2,20 +2,16 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1 and M2 are DONE. Start **M3 (SimEnv persona supplier)**, first task: `code/parley/parley/envs/sim.py`.
+- M1, M2, M3 are DONE. Start **M4 (app DB + runtime)**, first task: `code/parley/parley/runtime/store.py` (SQLAlchemy 2.0, SQLite at `config.DB_PATH`).
 - Branch `night/mvp`. From repo root: `make check` (pytest + ruff + web build when code/web exists); `make format` fixes ruff. Python: `code/parley/.venv/bin/python`.
-- Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py` (paths: VAR, CASES_DIR, DB_PATH, MAIL_DIR, load_env, env_flag). `engine/*.py` = `sys.modules` alias shims (old tests).
-- Knowledge API (M2): `knowledge.world.World()` (ro sqlite, `.facts`, supplier/part/quotes/contract/scorecards/news/notes...),
-  `knowledge.cases` (`all_cases(world)`, `build_case(world,'P01')`, `get_case('P01', world, cases_dir)`, `write_cases`), `knowledge.tags` (`classify_text`, `numeric_tags`),
-  `knowledge.dossier.build_world_dossier(world, case, sid, offer_price, facts)` → `Dossier` (tags, tag_evidence, full_cost, cost_source, interest_rate,
-  contract/notice check, scorecard, late_payments, quotes, index, alternatives, news, notes, evidence lines; `.to_dict()`); old `build_dossier(case,sid,price,facts,db_path)` still works (the Negotiator uses it).
-- CLI works: `python -m parley.cli cases list|build|show P01`, `dossier case:P01 [--json]`. `cases build` writes `var/cases/*.json` (var/ is gitignored).
-- `agents/negotiator.py` Negotiator.decide(case, threads) is the strategist (code-priced packages via core/pricing.py first_packages; claims from core/claims.py). It works on arena-shaped threads: `{sid: [msg,...]}`, msg dict keys from, subject, body, term_sheets [{term_sheet_id, terms}], status, claim_results, attachments, message_id.
-  Standing sheet = `core.threads.standing(events)`. Supplier statuses: open, final_offer, agreed, walked_away, no_bid.
-- For M3 the sim supplier must speak the arena message shape + use kit rules: claim check (verified/contradicted/irrelevant/duplicate per brief/api.md "What counts"; `core/claims.py` already mirrors the checks, reuse it), `arena_kit.cost.supplier_value` for its value of a sheet,
-  hidden floor = `dossier.full_cost` × seeded ±4 % × (1+persona margin). Case term fields: see built cases in var/cases (e.g. P01 negotiable unit_price/payment_days/effective_date).
-  Existing scripted sim for reference: `resources/tacto-arena-kit/starter-kit/arena_kit/sim.py` (read-only).
-- Key numbers from M2: P01 index-justified +2.3 % vs asked +9.5 %, short notice 51 vs 90 days (ctr:4600070110#3.1), we pay late 122/145 invoices, below_cost_already.
+- Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py` (paths: VAR, CASES_DIR, BENCH_DIR, RUNS_DIR, DB_PATH, MAIL_DIR, WEB_DIST, load_env, env_flag). `engine/*.py` = `sys.modules` alias shims (old tests).
+- Environment protocol (`envs/base.py`): `open(case_ref)->(case, threads)`, `send(sid, msg)->reply`, `close(sid, action)->result`, `attachment(id)->bytes`, `threads()`; thread id == supplier id (e.g. `sup:70110`); messages are arena-shaped dicts (from, subject, body, term_sheets [{term_sheet_id, terms}], status, claim_results, attachments [{attachment_id,name,type,text}], message_id, in_reply_to, thread_id).
+- **SimEnv (done)** `envs/sim.py` (+`personas.py`, `sim_text.py`): `SimEnv(world, facts=None, seed=0, personas={sid: name}, voice=None)`; `.open('P01')`, `.send`, `.close`, `.reveal()` (hidden persona/floor), `.result` (kit-shaped: c_open, c_deal, c_alt, c_best, score, deal...). Raises `SimError` on invalid requests. `voice` = optional callable(text, persona)->text hook for the LLM voice (M6; guard must re-check numbers).
+- `runtime/play.py` `play(env, case_ref, agent)` = sync loop (returns (result, case, threads)); M4 runner should be async but follow the same steps (decide → send/close → refresh threads). `agents/negotiator.py` `Negotiator(facts).decide(case, threads)` is the strategist (emits events through its EventLog: `run_dir`, `bus` ctor args).
+- `runtime/bench.py` + `parley bench --env sim [--cases P01,P05] [--seed N]` → table + `var/bench/<stamp>.json` (`latest_bench()` for the API). Last run: 22 cases, 22 deals, avg score 0.92 vs naive 0.00, 0 guard violations, 0 contradicted.
+- Knowledge API (M2): `knowledge.world.World()`, `knowledge.cases` (`all_cases`, `get_case`, `write_cases`), `knowledge.dossier.build_world_dossier(world, case, sid, price, facts)`; CLI `cases list|build|show`, `dossier case:P01`.
+- Events: `runtime/events.py` Event, Bus (subscribe/publish), EventLog(path, bus).emit(kind, case_id, why, **data), `read_events(path)`.
+- Policy (ADR-0004) for M4: L0 suggest, L1 approve each send, L2 sends inside envelope / accept+walk need approval, L3 closes inside envelope; €250k/€1M approval thresholds (company.md) as an extra gate; demo default L2.
 - **TIME**: thin end-to-end demo beats depth. If a milestone overruns by >20 min, cut depth into Known issues. < 75 min left → M9 only. Tests in `code/parley/tests/` (conftest: `make_case`, `KIT`, `facts` fixture).
 
 ## Toolchain
@@ -42,10 +38,10 @@ STATUS: IN PROGRESS
 (Done when: `parley cases list` ≥ 22 cases; `parley dossier case:P01` shows naive_costing, below_cost_already, ctr:4600070110#3.1 notice argument, justified index ≈ +2 % vs asked +9.5 %; tests green.)
 
 ### M3 SimEnv — target 05:00
-- [ ] `envs/sim.py` persona supplier (hidden floor = should-cost × seeded ±4 % noise + persona margin; cost of money 8 % / 15–20 % if cash_squeeze); 7 personas from tags; claim checks; final_offer ≥ round 5, walked_away beyond; seeded.
-- [ ] Template supplier e-mails (German-flavoured English, signature) + quote attachment (markdown); optional LLM voice flag `SIM_LLM_VOICE=0`.
-- [ ] Negotiator plays every built case vs SimEnv; naive baseline.
-- [ ] `parley bench --env sim` table + `var/bench/<stamp>.json`.
+- [x] `envs/sim.py` persona supplier (hidden floor = should-cost × seeded ±4 % noise + persona margin; cost of money 8 % / 15–20 % if cash_squeeze); 7 personas from tags; claim checks; final_offer ≥ round 5, walked_away beyond; seeded.
+- [x] Template supplier e-mails (LLM voice = hook only, M6; PDF quote = stretch) (German-flavoured English, signature) + quote attachment (markdown); optional LLM voice flag `SIM_LLM_VOICE=0`.
+- [x] Negotiator plays every built case vs SimEnv; naive baseline.
+- [x] `parley bench --env sim` table + `var/bench/<stamp>.json`.
 (Done when: all cases play to end; 0 guard violations, 0 contradicted; engine beats naive on average.)
 
 ### M4 App DB + runtime — target 05:30
@@ -100,6 +96,10 @@ STATUS: IN PROGRESS
 - 03:00 index-justified change = Σ weight × 12-month change (weights are shares of price, not normalised) → P01 +2.3 %. Old `justified_index_change` changed accordingly.
 - 03:00 Tags: strong phrase / news topic = tag; two weak signals = tag ("pay our invoices within 10 days" alone is weak: 17 suppliers say it). we_pay_late if ≥30 % of invoices late; below_cost_already if current price < full cost.
 
+- 03:25 Sim design: floor = dossier full cost × seeded ±4 % × (1+persona margin); standard terms from supplier master data (payment, Incoterm, lead time); it agrees when our sheet value ≥ floor + hold×room (hold fades to 0 by round 5); final_offer from our 5th message, walks away if pushed after; concession = persona.rate×room×(0.4+0.6×offer quality) + verified-claim bonuses; hedged persona ignores index claims. c_best = best C over all option combos × 25 prices from the floor up (relationship term uses the true supplier).
+- 03:25 core/pricing: packages now also ask for the tightest ppm, a chargeback ≥ cost_per_defect and the shortest lead time, and try every Incoterm option (fixes quality cases P11/P12 walking away).
+- 03:25 Case builder fixes: bundle alternative = sum of per-part quotes (or none); case refs use real `sc:70110@2026Q3` ids.
+
 ## Known issues
 - S03 arena-sim score 0.53 (floor estimate too high) — stretch item.
 
@@ -110,3 +110,4 @@ STATUS: IN PROGRESS
 - 02:50 Iteration 1: toolchain checked, baseline 54 passed, ruff ok; state file + plan written.
 - 03:05 M1 done: parley/ package + shims, domain, Environment protocol, StrategyConfig, architecture tests, Makefile — tests: 62 passed, ruff ok, web build: n/a
 - 03:00 M2 done: World, case builder (22 cases), tags, Dossier v2, CLI cases/dossier — tests: 78 passed, ruff ok, web build: n/a
+- 03:30 M3 done: SimEnv (7 personas), runtime/play.py, runtime/bench.py, `parley bench`; case-builder fixes — tests: 92 passed, ruff ok, web build: n/a; bench: 22/22 deals, avg 0.92 vs naive 0.00, 0 violations, 0 contradicted

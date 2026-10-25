@@ -19,6 +19,10 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("ref")
     ds.add_argument("--supplier", help="supplier id (default: the case's first supplier)")
     ds.add_argument("--json", action="store_true")
+    bn = sub.add_parser("bench", help="negotiator vs the simulator on every built case (saved to var/bench)")
+    bn.add_argument("--env", choices=["sim"], default="sim")
+    bn.add_argument("--cases", help="comma-separated case ids, e.g. P01,P05 (default: all)")
+    bn.add_argument("--seed", type=int, default=0)
     sub.add_parser("arena", help="play cases against the hosted arena (regression only); see `parley arena -h`")
     return ap
 
@@ -35,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_cases(args)
     if args.cmd == "dossier":
         return cmd_dossier(args)
+    if args.cmd == "bench":
+        return cmd_bench(args)
     if not args.cmd:
         ap.print_help()
     return 0
@@ -78,6 +84,16 @@ def cmd_dossier(args) -> int:
     print(f"tags: {', '.join(d.tags) or 'none'}")
     for line in d.evidence:
         print(f"  - {line}")
+    return 0
+
+
+def cmd_bench(args) -> int:
+    from .runtime.bench import format_table, run_bench
+
+    ids = [c.strip().removeprefix("case:") for c in args.cases.split(",")] if args.cases else None
+    out = run_bench(case_ids=ids, seed=args.seed)
+    print(format_table(out))
+    print(f"saved var/bench/{out['stamp']}.json")
     return 0
 
 

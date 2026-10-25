@@ -169,14 +169,20 @@ def build_case(world, doc_id):
     # alternatives: the cheapest quote of another qualified source
     alt = {"kind": "none", "ref": None, "terms": {}}
     if ctype != "rfq":
-        quoted = [a for a in world.alternatives(pid, exclude=suppliers) if a["quote"] and a["quote"]["unit_price_norm"]]
-        if quoted:
-            q = min(quoted, key=lambda a: a["quote"]["unit_price_norm"])["quote"]
+        best = []  # the cheapest quote of another source, per part (a bundle needs one for every part)
+        for p in parts if ctype == "bundling" else [pid]:
+            quoted = [
+                a for a in world.alternatives(p, exclude=suppliers) if a["quote"] and a["quote"]["unit_price_norm"]
+            ]
+            if quoted:
+                best.append(min(quoted, key=lambda a: a["quote"]["unit_price_norm"])["quote"])
+        if best and len(best) == (len(parts) if ctype == "bundling" else 1):
+            q = best[0]
             alt = {
                 "kind": "quote",
                 "ref": q["id"],
                 "terms": {
-                    "unit_price": q["unit_price_norm"],
+                    "unit_price": round(sum(b["unit_price_norm"] for b in best), 4),
                     "payment_days": q["payment_days"] or 30,
                     "lead_time_days": q["lead_time_days"] or lead,
                     "incoterm": q["incoterm"] or "DAP",
@@ -271,7 +277,9 @@ def build_case(world, doc_id):
     if doc.get("asked_pct") is not None:
         briefing += f" The supplier asks +{doc['asked_pct']} % (EUR {doc['asked_price']}) from {doc['effective_date']}."
     refs = (
-        [f"sc:{sid}@2026Q3", doc["id"]] + ([contract["id"]] if contract else []) + ([alt["ref"]] if alt["ref"] else [])
+        [f"sc:{sid.split(':')[-1]}@2026Q3", doc["id"]]
+        + ([contract["id"]] if contract else [])
+        + ([alt["ref"]] if alt["ref"] else [])
     )
     for d in world.cost_drivers(pid)[:3]:
         li = world.latest_index(d["series_id"])
