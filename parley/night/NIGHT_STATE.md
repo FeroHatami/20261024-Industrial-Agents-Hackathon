@@ -1,7 +1,8 @@
-STATUS: IN PROGRESS
+STATUS: DONE
 # Night state — Parley MVP
 
 ## Next iteration starts here
+- **STATUS: DONE (iteration 8, make check green: 141 py tests, e2e 2 passed).** Only optional stretch remains (Copilot streaming, dark mode, PDF quote, ArenaEnv bench); nothing required is open. Reply `ALL DONE` if re-invoked.
 - **M1–M9 are DONE and §7 acceptance passed at 03:50** (make check green: 140 py tests, ruff, web lint/vitest/build, Playwright 2 tests; `make seed`/`make demo` verified; RUN_ME.md, vault statuses, ADR-0005/0006, `night/MORNING_REPORT.md` written). STATUS is kept IN PROGRESS only so the loop continues with the **Stretch list**; when stretch is done (or <75 min remain, or two stretch items fail) set `STATUS: DONE` on line 1, refresh `night/MORNING_REPORT.md` (bench table, new items, test counts) and commit.
 - Stretch DONE: (1) supplier memory → dossier evidence + `memory` field (`AppService.dossier`), (2) S03 = won't fix (see Decisions), (3) `/bench` chart (`components/ScoreChart.tsx`), (4) seeded finished chats marked read. Remaining optional (one commit each, `make check` first): Copilot token streaming, dark mode, PDF quote (fpdf2), ArenaEnv regression bench (`parley.envs.arena` + `arena-sim`, see README), look at fresh screenshots in `night/screens/` for polish, refresh `night/MORNING_REPORT.md` (mention memory, bench chart, 141 tests). When done or <75 min left: set `STATUS: DONE` on line 1, refresh the report, commit.
 - Seed facts: `parley seed [--if-empty] [--no-bench]` (`runtime/seed.py`; P01/P05/P11 at L3 auto-approved, P02 at L2 held, env_kind=mail, wipes `var/mail`); `make demo` runs `seed --if-empty`. UI/API default env_kind is now `mail` (LocalMailbox + SimBridge).
@@ -137,3 +138,4 @@ STATUS: IN PROGRESS
 - 03:41 M8 done: web cockpit (sidebar, chat, bubbles, term-sheet cards, claim chips, approvals, details, copilot, bench, settings, replay) + vitest 8 + Playwright 2 tests, screenshots in night/screens/ — tests: 139 py passed, ruff ok, web lint/vitest/build ok, e2e ok
 - 03:52 M9 done: `parley seed`, make seed/demo/bench/smoke, RUN_ME.md, ADR-0005/0006, vault statuses, morning report draft — tests: 140 py passed, ruff ok, web lint/vitest/build ok, e2e 2 passed; bench 22/22 avg 0.923 vs naive 0.0
 - 04:05 Stretch 1/3/4: supplier memory in dossier, /bench score chart, seeded chats marked read — tests: 141 py passed, ruff ok, web lint/vitest/build ok, e2e 2 passed
+- 04:00 Iteration 8: verified baseline (make check green), reviewed fresh screenshots (polished), refreshed MORNING_REPORT, STATUS: DONE — tests: 141 py passed, e2e 2 passed

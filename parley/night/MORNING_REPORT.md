@@ -14,6 +14,7 @@ make bench      # negotiator vs simulator on 22 cases
 - **Autonomy L0–L3** enforced server-side before any move (L2 default; deals above €250k / €1M always need a person). A flagged supplier e-mail escalates to approval even at L3.
 - **E-mail layer**: every move is an RFC 5322 message with threading headers; the simulated suppliers answer by `.eml` file (`code/parley/var/mail/outbox|inbox`). SMTP/IMAP adapter exists, localhost only, off by default.
 - **Paste an e-mail** starts a case (known trigger letters map to their case).
+- **Bench view** has a score chart per case (`/bench`).
 - **Screenshots**: `night/screens/*.png` (written by the Playwright smoke test).
 
 ## Benchmark (`make bench`, simulator personas, seed 0)
@@ -51,22 +52,23 @@ Caveat: the simulator is our own (hidden floor = should-cost ± noise + persona 
 - Suppliers are simulated; no real mailbox was touched. A real mailbox would need a reply-waiting loop and restart support.
 - Strategy/closing is deterministic code by design (ADR-0002); no LLM strategist.
 - Attachments: markdown/JSON only (no PDF/XLSX in the Analyst, no PDF quote).
-- Supplier memory is stored and shown, but does not feed the next dossier yet.
+- Supplier memory feeds the next dossier as evidence lines (stretch, done); the memory itself is simple (past outcomes per supplier).
 - Policy editor in the UI only sets the autonomy level.
 - Case files are built by us from the trigger documents (the data package has none); assumptions are listed in `knowledge/cases.py`.
-- S03 on the kit's scripted arena sim scores 0.53 (floor estimate too high); the arena env is not part of the benchmark.
+- S03 on the kit's scripted arena sim scores 0.12–0.53: that script floors at 90 % of its opening price regardless of cost, so tuning would overfit. Decided as won't-fix; the arena env is not part of the benchmark.
+- Not done (optional stretch): Copilot token streaming, dark mode, PDF quote attachment, ArenaEnv regression bench.
 
 ## Known issues
 See `night/NIGHT_STATE.md` ("Known issues"). aiosmtpd hangs on this Python build, so the SMTP adapter is tested against a small in-process SMTP server.
 
 ## Suggested next steps
 1. Run `make smoke` with a key and read the real e-mails; tune the writer prompt.
-2. Feed supplier memory into the dossier; fix the S03 floor estimate.
+2. Stretch leftovers: Copilot streaming, dark mode, PDF quotes, ArenaEnv regression bench.
 3. Connect a real mailbox in a sandbox account (reply loop, allow-list).
 4. Shadow mode on historic negotiations; CI regression gate on the benchmark.
 
 ## Money
-App LLM calls: 0 calls, $0.00 (`llm_usage` table empty). The overnight loop's own spend is reported by the outer script (about $8 after iteration 5).
+App LLM calls: 0 calls, $0.00 (`llm_usage` table empty). The overnight loop's own spend is reported by the outer script (about $10 after iteration 8).
 
 ## Decisions taken overnight
 Details in `night/NIGHT_STATE.md` → Decisions. ADRs: [[ADR-0005-App-Store-SQLite]], [[ADR-0006-Mail-LocalMailbox-First]]. Other: new case builder assumptions, `mail` is the default environment for UI-started cases and the seed, Tailwind 4 / Vite 8 stack, seed never wipes a DB that already has started cases when run through `make demo`.
