@@ -177,3 +177,18 @@ def test_figures_carry_a_breakdown_of_the_standing_offer(world, tmp_path):
         _wait(c, "case:P11", "waiting_approval", approve=False)
         f = c.get("/api/cases/P11").json()["figures"]
         assert f["breakdown"] and f["breakdown"]["price"] > 0
+
+
+def test_dossier_carries_memory_of_earlier_cases(world, tmp_path):
+    store = Store(tmp_path / "mem.db")
+    runner = make_runner(store, world, run_root=tmp_path / "runs")
+    with TestClient(create_app(store, runner, world, serve_web=False)) as c:
+        c.post("/api/cases", json={"case_ref": "P11", "level": "L2"})
+        _wait(c, "case:P11", "waiting_approval", approve=False)
+        d = c.get("/api/cases/P11/dossier").json()
+        sid = d["supplier_id"]
+        assert d["memory"] == []
+        store.add_memory(sid, "case:OLD", "deal", "Earlier renewal: deal, C EUR 1.00, score 0.90")
+        d = c.get("/api/cases/P11/dossier").json()
+        assert d["memory"][0]["case_id"] == "case:OLD"
+        assert any(e.startswith("last case with this supplier (case:OLD)") for e in d["evidence"])

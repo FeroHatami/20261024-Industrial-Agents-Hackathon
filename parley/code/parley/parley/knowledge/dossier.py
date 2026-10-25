@@ -64,6 +64,7 @@ class Dossier:
     news: list = field(default_factory=list)
     notes: list = field(default_factory=list)  # excerpts of the situation notes
     tag_evidence: dict = field(default_factory=dict)  # tag -> [{source, text, strength}]
+    memory: list = field(default_factory=list)  # earlier Parley cases with this supplier (app store)
 
     @property
     def full_cost_estimated(self):

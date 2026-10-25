@@ -113,6 +113,10 @@ class AppService:
         case = self.store.get_case(case_id)["case_file"]
         sid = supplier_id or case["suppliers"][0]
         d = build_world_dossier(self.world, case, sid, case["buyer"]["current_unit_price"], self.world.facts)
+        d.memory = [m for m in self.store.memory(sid) if m["case_id"] != case_id]
+        if d.memory:
+            last = d.memory[-1]
+            d.evidence.append(f"last case with this supplier ({last['case_id']}): {last['summary'] or last['outcome']}")
         return d.to_dict()
 
     def thread(self, case_id, thread_id):
