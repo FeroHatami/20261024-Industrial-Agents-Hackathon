@@ -8,11 +8,11 @@ Phases, not dates: team size and timeline are open ([[Open-Questions]]). Each ph
 | Phase | Goal | Status |
 |---|---|---|
 | [[Phase-0-Foundation]] | Research, plan, vault, repo layout, existing engine moved and green | **done** |
-| [[Phase-1-Core-Engine]] | Decouple the core from the arena; typed decisions; environment interface | next |
-| [[Phase-2-Knowledge]] | Full dossier, claim library, supplier memory over a generic data model | planned |
-| [[Phase-3-Agents]] | LLM analyst, strategist, writer, closer behind a provider interface | planned |
-| [[Phase-4-Simulation-and-Eval]] | Persona suppliers, scenario generator, benchmark per commit, red team | planned |
-| [[Phase-5-Product]] | API, cockpit, approvals, mail connector, audit | planned |
+| [[Phase-1-Core-Engine]] | Decouple the core from the arena; typed decisions; environment interface | **done** (MVP overnight; S03 open) |
+| [[Phase-2-Knowledge]] | Full dossier, claim library, supplier memory over a generic data model | **done** for the Tacto world; generic loaders open |
+| [[Phase-3-Agents]] | LLM analyst, strategist, writer, closer behind a provider interface | **partly done** (analyst, writer, copilot; real model unrun) |
+| [[Phase-4-Simulation-and-Eval]] | Persona suppliers, scenario generator, benchmark per commit, red team | **partly done** (personas, bench, red team) |
+| [[Phase-5-Product]] | API, cockpit, approvals, mail connector, audit | **MVP done** (`make demo`) |
 | [[Phase-6-Pilot]] | ERP connectors, multi-tenant, security, legal, design partners | planned |
 
 ## Order and why

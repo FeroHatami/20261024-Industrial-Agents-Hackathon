@@ -1,6 +1,6 @@
 ---
 tags: [roadmap, phase]
-status: planned
+status: done-mostly
 ---
 # Phase 2 Knowledge
 
@@ -8,11 +8,11 @@ status: planned
 
 ## Work
 - [ ] Generic data model and loaders (SQLite, CSV) for the entities in [[Knowledge-Layer]]
-- [ ] Dossier v2: quotes with no RFQ and remarks, both OTD figures, notice check, late payments, asked-vs-settled history, alternatives, news, notes
-- [ ] Situation tag classifier with rules; evaluation against labelled Tacto cases
-- [ ] Index-justified change from cost drivers; country-adjusted should-cost
-- [ ] Claim library extended and ranked by tag; local check mirrors the counterpart rules
-- [ ] Supplier memory store
+- [x] Dossier v2: quotes with no RFQ and remarks, both OTD figures, notice check, late payments, asked-vs-settled history, alternatives, news, notes
+- [x] Situation tag classifier with rules; evaluation against labelled Tacto cases
+- [x] Index-justified change from cost drivers; country-adjusted should-cost
+- [x] Claim library extended and ranked by tag; local check mirrors the counterpart rules
+- [x] Supplier memory store
 
 ## Exit criteria
 - Dossier built for all Tacto trigger cases; tags match labels on at least 90 %
@@ -20,6 +20,6 @@ status: planned
 - Data hygiene tests (units, duplicates, index ends)
 
 ## Notes
-_Nothing yet._
+Built overnight: `knowledge/` (world, cases, dossier, tags, intake). Case builder makes 19 + 3 cases from the trigger documents. Open: generic loaders beyond the Tacto SQLite world; supplier memory is stored (`supplier_memory`) and shown in the UI but does not yet feed the next dossier.
 
 Back to [[Roadmap]].

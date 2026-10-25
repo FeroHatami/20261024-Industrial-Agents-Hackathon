@@ -1,4 +1,4 @@
-> Project direction changed on 2026-10-24: see `04-Roadmap/Roadmap.md` and ADR-0001. This file records the engine's state as of the move.
+> Project direction changed on 2026-10-24: see `04-Roadmap/Roadmap.md` and ADR-0001. The sections below record the engine as of the move; the overnight MVP status is at the end of this file.
 
 # Progress
 
@@ -29,3 +29,10 @@
 - LLM analyst and writer (the writer is deterministic for now).
 - Sim supplier with personas; cockpit server (FastAPI) and web UI; Replay mode.
 - Sunday data release merge; README for submission.
+
+## Parley MVP (overnight build, 2026-10-25, branch `night/mvp`)
+- `parley/` package: `core` (domain, pricing, strategy, claims, guard, policy), `knowledge` (world, case builder, dossier v2, tags, intake), `agents` (llm, analyst, writer, copilot, negotiator), `envs` (sim with 7 personas, mail, arena), `runtime` (store, runner, bench, seed, service), `api` (FastAPI, SSE). `engine/` is a set of alias shims for the old tests.
+- Web cockpit in `code/web` (React, Vite, Tailwind), Playwright smoke test writing `night/screens/*.png`.
+- Benchmark (`make bench`): 22 cases, average score 0.92 vs naive 0.00, 0 guard violations, 0 contradicted claims.
+- Run: `make setup && make demo` (see `RUN_ME.md`). Check: `make check`.
+- Open: S03 arena-sim score 0.53; real-LLM smoke run (needs a key); real mailbox reply loop; supplier memory feeding the dossier; policy envelope editor; PDF/XLSX attachments.

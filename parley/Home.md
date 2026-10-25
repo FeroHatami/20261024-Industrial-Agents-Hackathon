@@ -32,4 +32,4 @@ resources/              Tacto arena kit and data: our test world and benchmark
 ```
 
 ## Status
-Phase 0 is done: structure, research, plan, and the existing engine moved and passing its 54 tests. Next is [[Phase-1-Core-Engine]]. Live status: [[Roadmap]].
+The Parley MVP was built overnight on 2026-10-25 (branch `night/mvp`): engine, case builder, persona simulator, SQLite store, e-mail layer, LLM agents (fake provider by default), FastAPI + SSE and the WhatsApp-style cockpit. Start it with `make setup && make demo`, see [[RUN_ME]] in the repo root and `night/MORNING_REPORT.md`. Phases 1 to 5 are MVP-done or partly done; the real model is still unrun. Live status: [[Roadmap]].

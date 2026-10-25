@@ -1,17 +1,17 @@
 ---
 tags: [roadmap, phase]
-status: planned
+status: partly-done
 ---
 # Phase 4 Simulation and Eval
 
 **Goal:** Measure before trusting ([[Evaluation]]).
 
 ## Work
-- [ ] Persona supplier simulator (rule core plus optional LLM voice)
+- [x] Persona supplier simulator (rule core plus optional LLM voice)
 - [ ] Scenario generator from the Tacto world and variants
-- [ ] Benchmark harness: score per commit, per tag, per persona
+- [x] Benchmark harness: score per commit, per tag, per persona
 - [ ] Shadow mode on historic negotiations
-- [ ] Red-team suite: injection, leak bait, contradictory attachments
+- [x] Red-team suite: injection, leak bait, contradictory attachments
 - [ ] Dashboard of results in the vault or UI
 
 ## Exit criteria
@@ -20,6 +20,6 @@ status: planned
 - Red-team cases all blocked or escalated
 
 ## Notes
-_Nothing yet._
+Built overnight: `envs/sim.py` (7 personas), `parley bench` (22 cases: avg score 0.92 vs naive 0.00, 0 guard violations, 0 contradicted), red-team tests in `tests/test_redteam.py`. Open: scenario generator, shadow mode, CI regression gate, per-tag/persona breakdown, a results chart.
 
 Back to [[Roadmap]].
