@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-CaseType = Literal["price_increase", "renewal", "rfq", "quality", "raw_material", "capacity", "bundle"]
+CaseType = Literal["price_increase", "renewal", "rfq", "quality", "raw_material", "capacity", "bundling"]
 Status = Literal["open", "final_offer", "agreed", "walked_away", "no_bid"]
 AutonomyLevel = Literal["L0", "L1", "L2", "L3"]
 
@@ -64,8 +64,8 @@ class Thread(_Model):
 
 
 class BuyerSpec(_Model):
-    need_per_year: float
-    horizon_years: float
+    need_per_year: int | float
+    horizon_years: int | float
     current_unit_price: float
     fallback_unit_price: float
     interest_rate: float = 0.08
@@ -88,6 +88,7 @@ class Case(_Model):
     type: CaseType | str
     title: str
     briefing: str = ""
+    trigger_doc: str | None = None
     parts: list[str]
     suppliers: list[str]
     negotiable: list[str]

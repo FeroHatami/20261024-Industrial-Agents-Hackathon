@@ -2,16 +2,21 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1 is DONE. Start **M2, first unchecked task**: `code/parley/parley/knowledge/world.py` (read-only world.sqlite + facts).
-- Branch `night/mvp`. Run from repo root: `make check` (pytest + ruff + web build when code/web exists). Python: `code/parley/.venv/bin/python`.
-- Layout now: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py`; `engine/*.py` are `sys.modules` alias shims.
-  Paths: `knowledge/dossier.py` has REPO/DEFAULT_DB (world.sqlite under resources/tacto-arena-kit/data); `envs/arena.py` has PROJECT/REPO/WORLD.
-- `core/threads.py` = pure latest/standing/live_threads/moves_left (arena helpers copied, so only envs/arena.py imports arena_kit.play/client).
-- `agents/negotiator.py` = the Negotiator (decide(case, threads)); still takes a `facts` + `db_path`; `core/strategy.py` StrategyConfig feeds pricing constants.
-- `core/guard.py` = outgoing-message guard (IDs/leaks/length); arena GuardedClient (final-mode guard) lives in `envs/arena.py`.
-- `parley/cli.py` has only `--help` and `arena` passthrough; add `cases`, `dossier`, `bench`, `db`, `serve`, `smoke-llm` in later milestones.
-- **TIME IS TIGHT**: thin end-to-end demo beats depth. If a milestone overruns by >20 min, cut depth into Known issues. < 75 min left → M9 only.
-- Tests live in `code/parley/tests/` (conftest has `make_case`, `KIT`, `FACTS_PATH`, a `facts` fixture).
+- M1 and M2 are DONE. Start **M3 (SimEnv persona supplier)**, first task: `code/parley/parley/envs/sim.py`.
+- Branch `night/mvp`. From repo root: `make check` (pytest + ruff + web build when code/web exists); `make format` fixes ruff. Python: `code/parley/.venv/bin/python`.
+- Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py` (paths: VAR, CASES_DIR, DB_PATH, MAIL_DIR, load_env, env_flag). `engine/*.py` = `sys.modules` alias shims (old tests).
+- Knowledge API (M2): `knowledge.world.World()` (ro sqlite, `.facts`, supplier/part/quotes/contract/scorecards/news/notes...),
+  `knowledge.cases` (`all_cases(world)`, `build_case(world,'P01')`, `get_case('P01', world, cases_dir)`, `write_cases`), `knowledge.tags` (`classify_text`, `numeric_tags`),
+  `knowledge.dossier.build_world_dossier(world, case, sid, offer_price, facts)` → `Dossier` (tags, tag_evidence, full_cost, cost_source, interest_rate,
+  contract/notice check, scorecard, late_payments, quotes, index, alternatives, news, notes, evidence lines; `.to_dict()`); old `build_dossier(case,sid,price,facts,db_path)` still works (the Negotiator uses it).
+- CLI works: `python -m parley.cli cases list|build|show P01`, `dossier case:P01 [--json]`. `cases build` writes `var/cases/*.json` (var/ is gitignored).
+- `agents/negotiator.py` Negotiator.decide(case, threads) is the strategist (code-priced packages via core/pricing.py first_packages; claims from core/claims.py). It works on arena-shaped threads: `{sid: [msg,...]}`, msg dict keys from, subject, body, term_sheets [{term_sheet_id, terms}], status, claim_results, attachments, message_id.
+  Standing sheet = `core.threads.standing(events)`. Supplier statuses: open, final_offer, agreed, walked_away, no_bid.
+- For M3 the sim supplier must speak the arena message shape + use kit rules: claim check (verified/contradicted/irrelevant/duplicate per brief/api.md "What counts"; `core/claims.py` already mirrors the checks, reuse it), `arena_kit.cost.supplier_value` for its value of a sheet,
+  hidden floor = `dossier.full_cost` × seeded ±4 % × (1+persona margin). Case term fields: see built cases in var/cases (e.g. P01 negotiable unit_price/payment_days/effective_date).
+  Existing scripted sim for reference: `resources/tacto-arena-kit/starter-kit/arena_kit/sim.py` (read-only).
+- Key numbers from M2: P01 index-justified +2.3 % vs asked +9.5 %, short notice 51 vs 90 days (ctr:4600070110#3.1), we pay late 122/145 invoices, below_cost_already.
+- **TIME**: thin end-to-end demo beats depth. If a milestone overruns by >20 min, cut depth into Known issues. < 75 min left → M9 only. Tests in `code/parley/tests/` (conftest: `make_case`, `KIT`, `facts` fixture).
 
 ## Toolchain
 - Python 3.12.13 (`/opt/homebrew/bin/python3.12`), venv `code/parley/.venv`
@@ -29,11 +34,11 @@ STATUS: IN PROGRESS
 (Done when: old+new tests green, ruff clean, `python -m parley.cli --help` works.)
 
 ### M2 Knowledge — target 04:15
-- [ ] `knowledge/world.py` read-only world.sqlite + facts (price_unit, sup:71999≡sup:70210, latest index value, both OTD figures).
-- [ ] `knowledge/cases.py` case builder from the 19 `-P01..-P19` trigger documents (+ S01–S03 from kit) → `var/cases/*.json`; tests for P01, P02, P05 (RFQ), P11 (quality).
-- [ ] `knowledge/dossier.py` v2 typed Dossier (profile, contract+notice check, scorecard, quality, our late payments, asked-vs-settled, quotes incl. rfq_id NULL + remarks, should-cost, index-justified change, alternatives, news w/o noise, M-notes) + evidence lines with IDs.
-- [ ] `knowledge/tags.py` phrase-rule classifier, labelled practice set ≥ 90 % agreement test.
-- [ ] CLI: `parley cases list`, `parley dossier case:P01`.
+- [x] `knowledge/world.py` read-only world.sqlite + facts (price_unit, sup:71999≡sup:70210, latest index value, both OTD figures).
+- [x] `knowledge/cases.py` case builder from the 19 `-P01..-P19` trigger documents (+ S01–S03 from kit) → `var/cases/*.json`; tests for P01, P02, P05 (RFQ), P11 (quality).
+- [x] `knowledge/dossier.py` v2 typed Dossier (profile, contract+notice check, scorecard, quality, our late payments, asked-vs-settled, quotes incl. rfq_id NULL + remarks, should-cost, index-justified change, alternatives, news w/o noise, M-notes) + evidence lines with IDs.
+- [x] `knowledge/tags.py` phrase-rule classifier, labelled practice set ≥ 90 % agreement test.
+- [x] CLI: `parley cases list`, `parley dossier case:P01`.
 (Done when: `parley cases list` ≥ 22 cases; `parley dossier case:P01` shows naive_costing, below_cost_already, ctr:4600070110#3.1 notice argument, justified index ≈ +2 % vs asked +9.5 %; tests green.)
 
 ### M3 SimEnv — target 05:00
@@ -91,6 +96,10 @@ STATUS: IN PROGRESS
 - 03:05 negotiator lives in `parley/agents/negotiator.py` (not core): it needs dossier (sqlite) and events. engine.guard shim → envs.arena (it holds GuardedClient); engine.writer shim → agents.writer which re-exports guard from core.guard.
 - 03:05 pyproject package renamed `parley` (script `parley = parley.cli:main`, kept `cockpit-engine`); deps added: pydantic, sqlalchemy, fastapi, uvicorn, anthropic, httpx; dev: aiosmtpd, pytest-asyncio.
 
+- 03:00 New case builder assumptions (documented in knowledge/cases.py): fallback = current×1.15 (kit sim pattern; the prompt's 1.12 only for... not used), freight EXW 3 %/FCA 2 %, rates by goal (leverage 3/1, routine 5/2, quality_first 4/1, secure_supply 8/2, stabilise 6/2), relationship charge 0.4 % of yearly spend per margin point, sustainable margin 8 %; RFQ reference price = standard_price → mean quote → should-cost×1.12; bundles priced as one kit (sum of parts, median need).
+- 03:00 index-justified change = Σ weight × 12-month change (weights are shares of price, not normalised) → P01 +2.3 %. Old `justified_index_change` changed accordingly.
+- 03:00 Tags: strong phrase / news topic = tag; two weak signals = tag ("pay our invoices within 10 days" alone is weak: 17 suppliers say it). we_pay_late if ≥30 % of invoices late; below_cost_already if current price < full cost.
+
 ## Known issues
 - S03 arena-sim score 0.53 (floor estimate too high) — stretch item.
 
@@ -100,3 +109,4 @@ STATUS: IN PROGRESS
 ## Log
 - 02:50 Iteration 1: toolchain checked, baseline 54 passed, ruff ok; state file + plan written.
 - 03:05 M1 done: parley/ package + shims, domain, Environment protocol, StrategyConfig, architecture tests, Makefile — tests: 62 passed, ruff ok, web build: n/a
+- 03:00 M2 done: World, case builder (22 cases), tags, Dossier v2, CLI cases/dossier — tests: 78 passed, ruff ok, web build: n/a
