@@ -2,7 +2,8 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1–M4 are DONE. Start **M5 (e-mail layer)**: `code/parley/parley/envs/mail.py` (MailEnv + LocalMailbox + SmtpImapTransport), then inbound parsing + "paste an e-mail" intake. Consider doing M6 (LLM agents) before M5's SMTP part if time is short; M7 API + M8 UI are the priority for the demo (cut M5 depth: LocalMailbox + .eml threading first, SMTP last).
+- M1–M5 are DONE. Start **M6 (LLM agents)**: `code/parley/parley/agents/llm.py` (provider iface + AnthropicProvider + FakeProvider, LLM_ENABLED=0 default, llm_usage logging via `Store.add_usage`, LLM_BUDGET_USD cap), then analyst.py, writer.py (LLM variant + guard + fallback to the existing template `agents/writer.py compose`), copilot.py, red-team tests, `parley smoke-llm`.
+- M5 summary: `envs/mailcodec.py` (build_email/build_reply_email/parse_email/parse_table; deterministic Message-IDs; untrusted inbound text cleaned), `envs/mail.py` (`LocalMailbox`, `SmtpImapTransport` (localhost-only guard `check_host`, MAIL_ALLOW_EXTERNAL), `SimBridge` (SimEnv answering by .eml), `MailEnv(case_loader, transport, bridge)`, `transport_from_env()`, `transport_status()`); runner `env_kind="mail"` in `runtime/factory.py` (mail files under `MAIL_DIR/outbox|inbox`, names prefixed `P01.`); `knowledge/intake.py` `case_from_email(raw, world)` (paste-an-email → case; known trigger letters map to their case; raises `IntakeError`). aiosmtpd hangs on this Python (readiness probe), so the SMTP test uses a tiny in-process socketserver SMTP server.
 - Branch `night/mvp`. From repo root: `make check` (pytest + ruff + web build when code/web exists); `make format` fixes ruff. Python: `code/parley/.venv/bin/python`.
 - Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py`. `engine/*.py` = alias shims (old tests).
 - Environment protocol (`envs/base.py`): `open(case_ref)->(case, threads)`, `send(sid, msg)->reply`, `close(sid, action)->result`, `attachment(id)->bytes`, `threads()`; thread id == supplier id; messages are arena-shaped dicts (from, subject, body, term_sheets [{term_sheet_id, terms}], status, claim_results, attachments [{attachment_id,name,type,text}], message_id, in_reply_to, thread_id).
@@ -50,10 +51,10 @@ STATUS: IN PROGRESS
 (Done when: pytest drives a full case via runner+SimEnv+DB at L2 (auto-approve) and L3; DB holds all messages/events; restart resumes.)
 
 ### M5 E-mail layer — target 06:00
-- [ ] `envs/mail.py` MailEnv: RFC 5322 EmailMessage, Message-ID/In-Reply-To/References, Re: chain, term sheet table + JSON attachment.
-- [ ] LocalMailbox transport (default, `var/mail/outbox|inbox` .eml; SimEnv replies delivered as .eml).
-- [ ] SmtpImapTransport (only `MAIL_TRANSPORT=smtp`, localhost only unless `MAIL_ALLOW_EXTERNAL=1`), tested vs aiosmtpd.
-- [ ] Inbound parsing (JSON attachment → else table); untrusted text; "paste an e-mail" intake → case builder.
+- [x] `envs/mail.py` MailEnv: RFC 5322 EmailMessage, Message-ID/In-Reply-To/References, Re: chain, term sheet table + JSON attachment.
+- [x] LocalMailbox transport (default, `var/mail/outbox|inbox` .eml; SimEnv replies delivered as .eml).
+- [x] SmtpImapTransport (only `MAIL_TRANSPORT=smtp`, localhost only unless `MAIL_ALLOW_EXTERNAL=1`), tested vs aiosmtpd.
+- [x] Inbound parsing (JSON attachment → else table); untrusted text; "paste an e-mail" intake → case builder.
 (Done when: e2e test via MailEnv+LocalMailbox with SimEnv .eml replies; threading headers correct; SMTP test passes.)
 
 ### M6 LLM agents — target 06:30
@@ -100,6 +101,8 @@ STATUS: IN PROGRESS
 - 03:25 Case builder fixes: bundle alternative = sum of per-part quotes (or none); case refs use real `sc:70110@2026Q3` ids.
 
 ## Known issues
+- MailEnv without a SimBridge (real mail) cannot resume after a restart and `send` returns None until the reply is polled (no waiting loop in the runner yet).
+- aiosmtpd 1.4 hangs on Python 3.12.13 here; SMTP tested against an in-process socketserver SMTP server instead.
 - S03 arena-sim score 0.53 (floor estimate too high) — stretch item.
 
 ## Real LLM calls made by the app
@@ -111,3 +114,4 @@ STATUS: IN PROGRESS
 - 03:00 M2 done: World, case builder (22 cases), tags, Dossier v2, CLI cases/dossier — tests: 78 passed, ruff ok, web build: n/a
 - 03:30 M3 done: SimEnv (7 personas), runtime/play.py, runtime/bench.py, `parley bench`; case-builder fixes — tests: 92 passed, ruff ok, web build: n/a; bench: 22/22 deals, avg 0.92 vs naive 0.00, 0 violations, 0 contradicted
 - 03:35 M4 done: store, policy, async runner (L0–L3, approvals, pause/kill, resume by replay), factory, `parley db` — tests: 103 passed, ruff ok, web build: n/a
+- 03:12 M5 done: mailcodec, MailEnv/LocalMailbox/SmtpImapTransport/SimBridge, mail env in runner, paste-email intake — tests: 111 passed, ruff ok, web build: n/a

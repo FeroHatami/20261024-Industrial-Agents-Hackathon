@@ -130,6 +130,11 @@ def build_case(world, doc_id):
     )
     if not doc:
         raise KeyError(f"no trigger document {doc_id!r}")
+    return build_case_from_doc(world, doc)
+
+
+def build_case_from_doc(world, doc, text=None):
+    """The case for a document row (a trigger letter, or a pasted e-mail turned into a row by `intake`)."""
     ctype = case_type(doc)
     short = _short(doc["id"])
     sid = canonical(doc["supplier_id"])
@@ -137,7 +142,7 @@ def build_case(world, doc_id):
     pid = parts[0]
     sup = world.supplier(sid)
     part = world.part(pid)
-    text = world.trigger_text(doc)
+    text = text if text is not None else world.trigger_text(doc)
     category = part["category"]
     goal = TYPE_GOAL.get(ctype) or CATEGORY_GOAL.get(category, "leverage")
     suppliers = [sid]
