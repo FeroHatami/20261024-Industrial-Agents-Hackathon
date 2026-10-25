@@ -2,6 +2,7 @@
 ordered list (what the cockpit renders). Everything is derived from the app DB; nothing is invented here."""
 
 import math
+from datetime import UTC
 
 from arena_kit.docs import standard_terms
 
@@ -20,7 +21,10 @@ SYSTEM_EVENTS = {"status", "case_opened", "result", "approval_decided"}
 
 
 def _ts(dt):
-    return dt.timestamp() if hasattr(dt, "timestamp") else float(dt or 0)
+    if hasattr(dt, "timestamp"):
+        # SQLite hands back naive datetimes; the store writes UTC
+        return (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).timestamp()
+    return float(dt or 0)
 
 
 def _cost(case, terms, standard):
