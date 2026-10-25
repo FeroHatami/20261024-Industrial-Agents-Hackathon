@@ -25,7 +25,7 @@ from ..core.strategy import DEFAULT as CFG
 from ..core.threads import latest, live_threads, moves_left, standing
 from ..knowledge.dossier import build_dossier
 from ..runtime.events import EventLog
-from .writer import compose
+from .writer import compose, llm_rewrite
 
 DECIDE_BUDGET_S = CFG.decide_budget_s  # our own budget for one decision (the arena allows 60 s per message)
 PRIORITY = {
@@ -46,12 +46,13 @@ def _supplier_status_count(events, status):
 
 
 class Negotiator:
-    def __init__(self, facts, *, run_dir=None, bus=None, db_path=None):
+    def __init__(self, facts, *, run_dir=None, bus=None, db_path=None, provider=None):
         """`facts`: a claims.Facts (or a path to facts.json). `run_dir`: where each case's JSONL goes."""
         self.facts = facts if isinstance(facts, Facts) else Facts.load(facts)
         self.run_dir = Path(run_dir) if run_dir else None
         self.bus = bus
         self.db_path = db_path
+        self.provider = provider  # optional LLM provider: it may rephrase our e-mails, never change a number
         self._logs, self._dossiers, self._seen = {}, {}, {}
 
     # -- bookkeeping ------------------------------------------------------------------------------
@@ -202,6 +203,9 @@ class Negotiator:
         mail["subject"] = _reply_subject(case, threads[sid])
         known = self._known_ids(case, threads)
         guard(mail["body"], known, mail["subject"])
+        source = "template"
+        if self.provider is not None:
+            mail, source = llm_rewrite(self.provider, mail, pk, known, mail["subject"])
         message = {
             "subject": mail["subject"],
             "body": mail["body"],
@@ -213,8 +217,9 @@ class Negotiator:
             "email_sent",
             cid,
             f"to {sid}: {len(pk)} equal-value packages (step {pk[0].step:.2f}), prices {prices}; "
-            f"{len(claims)} verified claim(s)",
+            f"{len(claims)} verified claim(s); text by {source}",
             supplier=sid,
+            writer=source,
             packages=[{"terms": p.terms, "c": round(p.c, 2), "value": p.value} for p in pk],
             claims=[{"sentence": c.sentence, "refs": list(c.refs)} for c in claims],
         )

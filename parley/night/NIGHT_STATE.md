@@ -2,7 +2,8 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1–M5 are DONE. Start **M6 (LLM agents)**: `code/parley/parley/agents/llm.py` (provider iface + AnthropicProvider + FakeProvider, LLM_ENABLED=0 default, llm_usage logging via `Store.add_usage`, LLM_BUDGET_USD cap), then analyst.py, writer.py (LLM variant + guard + fallback to the existing template `agents/writer.py compose`), copilot.py, red-team tests, `parley smoke-llm`.
+- M1–M6 are DONE (no ANTHROPIC_API_KEY in this environment, so the real-LLM smoke run (`parley smoke-llm`) could not run; it exits with a hint). Start **M7 (API)**: `code/parley/parley/api/app.py` (FastAPI) — thin routes over `runtime/service.py` `AppService(store, runner, world, read_only)` (cases/case/dossier/thread/events/bench/runs/run, start_case(ref|email|dict, level, env_kind, seed), approve/reject/pause/resume/kill/set_level/instruct). Copilot: `agents/copilot.py` `Copilot(service, provider).chat(text, context={"case_id","thread_id"})` (async) → {reply,intent,actions,data,suggestions}. LLM: `agents/llm.py` `get_provider(store)`, `llm_status(store)`; `envs/mail.transport_status()`. SSE: subscribe to `runner.bus` (Bus.subscribe(fn)); events persisted in DB (`store.events(case_id, after_id)`).
+- M6 summary: `agents/llm.py` (FakeProvider(script), AnthropicProvider(store, budget, 1 retry, usage logged), get_provider, llm_status), `agents/analyst.py` (`analyze(provider, msg)`: code-owned offered/flags; injection regex + contradictory-price check), `agents/writer.py` `llm_rewrite` (guard + invented_numbers + price/ID survival, falls back to template), Negotiator(provider=) emits `writer` source in email_sent events; runner runs the Analyst on every new supplier e-mail (event kind `analysis`, data.analysis) and ESCALATES the next move to approval when flagged (even at L3); `core/guard.py` `numbers_in/invented_numbers`; tests `test_agents.py`, `test_redteam.py`; `parley smoke-llm`. `runtime/service.py` is the shared permission path (read_only → ReadOnlyError) used by API + Copilot.
 - M5 summary: `envs/mailcodec.py` (build_email/build_reply_email/parse_email/parse_table; deterministic Message-IDs; untrusted inbound text cleaned), `envs/mail.py` (`LocalMailbox`, `SmtpImapTransport` (localhost-only guard `check_host`, MAIL_ALLOW_EXTERNAL), `SimBridge` (SimEnv answering by .eml), `MailEnv(case_loader, transport, bridge)`, `transport_from_env()`, `transport_status()`); runner `env_kind="mail"` in `runtime/factory.py` (mail files under `MAIL_DIR/outbox|inbox`, names prefixed `P01.`); `knowledge/intake.py` `case_from_email(raw, world)` (paste-an-email → case; known trigger letters map to their case; raises `IntakeError`). aiosmtpd hangs on this Python (readiness probe), so the SMTP test uses a tiny in-process socketserver SMTP server.
 - Branch `night/mvp`. From repo root: `make check` (pytest + ruff + web build when code/web exists); `make format` fixes ruff. Python: `code/parley/.venv/bin/python`.
 - Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py`. `engine/*.py` = alias shims (old tests).
@@ -58,11 +59,11 @@ STATUS: IN PROGRESS
 (Done when: e2e test via MailEnv+LocalMailbox with SimEnv .eml replies; threading headers correct; SMTP test passes.)
 
 ### M6 LLM agents — target 06:30
-- [ ] `agents/llm.py` provider iface; AnthropicProvider (LLM_MODEL default Haiku-class, 30 s timeout, 1 retry, schema-validated, fallback); FakeProvider; LLM_ENABLED=0 default; llm_usage logging; LLM_BUDGET_USD cap (5).
-- [ ] `analyst.py` (Analysis JSON, lever enum, injection flags), `writer.py` (≤150 words, guard: IDs, numbers ⊆ code set, leaks, threats, length; fallback template).
-- [ ] `copilot.py` read-only tools + commands via API permission path; fake intent rules offline. Prompts in `agents/prompts/*.md`, `<untrusted_supplier_email>` wrapping.
-- [ ] Red-team tests (injection, leak bait, contradictory attachments).
-- [ ] `parley smoke-llm` (≤ 10 real calls), record cost below.
+- [x] `agents/llm.py` provider iface; AnthropicProvider (LLM_MODEL default Haiku-class, 30 s timeout, 1 retry, schema-validated, fallback); FakeProvider; LLM_ENABLED=0 default; llm_usage logging; LLM_BUDGET_USD cap (5).
+- [x] `analyst.py` (Analysis JSON, lever enum, injection flags), `writer.py` (≤150 words, guard: IDs, numbers ⊆ code set, leaks, threats, length; fallback template).
+- [x] `copilot.py` read-only tools + commands via API permission path; fake intent rules offline. Prompts in `agents/prompts/*.md`, `<untrusted_supplier_email>` wrapping.
+- [x] Red-team tests (injection, leak bait, contradictory attachments).
+- [x] `parley smoke-llm` (≤ 10 real calls), record cost below.
 (Done when: all tests pass with FakeProvider, no key; one real smoke run OK.)
 
 ### M7 API — target 07:00
@@ -101,6 +102,7 @@ STATUS: IN PROGRESS
 - 03:25 Case builder fixes: bundle alternative = sum of per-part quotes (or none); case refs use real `sc:70110@2026Q3` ids.
 
 ## Known issues
+- Real-LLM smoke run not done: no ANTHROPIC_API_KEY available in the sandbox shell (`parley smoke-llm` implemented, exits with hint). With a key: `LLM_ENABLED=1 ANTHROPIC_API_KEY=... python -m parley.cli smoke-llm`.
 - MailEnv without a SimBridge (real mail) cannot resume after a restart and `send` returns None until the reply is polled (no waiting loop in the runner yet).
 - aiosmtpd 1.4 hangs on Python 3.12.13 here; SMTP tested against an in-process socketserver SMTP server instead.
 - S03 arena-sim score 0.53 (floor estimate too high) — stretch item.
@@ -115,3 +117,4 @@ STATUS: IN PROGRESS
 - 03:30 M3 done: SimEnv (7 personas), runtime/play.py, runtime/bench.py, `parley bench`; case-builder fixes — tests: 92 passed, ruff ok, web build: n/a; bench: 22/22 deals, avg 0.92 vs naive 0.00, 0 violations, 0 contradicted
 - 03:35 M4 done: store, policy, async runner (L0–L3, approvals, pause/kill, resume by replay), factory, `parley db` — tests: 103 passed, ruff ok, web build: n/a
 - 03:12 M5 done: mailcodec, MailEnv/LocalMailbox/SmtpImapTransport/SimBridge, mail env in runner, paste-email intake — tests: 111 passed, ruff ok, web build: n/a
+- 03:16 M6 done: llm providers, analyst, LLM writer w/ guard+fallback, copilot, AppService, red-team tests, smoke-llm cmd — tests: 132 passed, ruff ok, web build: n/a

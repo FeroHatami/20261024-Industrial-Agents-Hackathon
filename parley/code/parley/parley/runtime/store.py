@@ -211,6 +211,19 @@ class Store:
         with self.session() as s:
             return [_dict(r, drop=("case_file",)) for r in s.scalars(select(CaseRow).order_by(CaseRow.created_at))]
 
+    def reset_case(self, case_id):
+        """Forget a finished case's conversation so it can be run again (the case file and policy stay)."""
+        from sqlalchemy import delete
+
+        with self.session() as s:
+            for model in (MessageRow, AttachmentRow, ThreadRow, EventRow, ApprovalRow):
+                s.execute(delete(model).where(model.case_id == case_id))
+            s.execute(
+                update(CaseRow)
+                .where(CaseRow.case_id == case_id)
+                .values(status="ready", result=None, note="", run_id=None, updated_at=_now())
+            )
+
     def set_case(self, case_id, **fields):
         with self.session() as s:
             s.execute(update(CaseRow).where(CaseRow.case_id == case_id).values(updated_at=_now(), **fields))
@@ -299,6 +312,10 @@ class Store:
             if direction:
                 q = q.where(MessageRow.direction == direction)
             return [_dict(r) for r in s.scalars(q)]
+
+    def messages_all(self):
+        with self.session() as s:
+            return [_dict(r) for r in s.scalars(select(MessageRow).order_by(MessageRow.id))]
 
     def attachment(self, attachment_id):
         with self.session() as s:

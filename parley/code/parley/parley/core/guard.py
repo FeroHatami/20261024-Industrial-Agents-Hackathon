@@ -34,3 +34,23 @@ def guard(body, known_ids, subject=None):
         raise GuardError(f"{words(body)} words, more than {MAX_WORDS}")
     if subject is not None and len(subject) > 300:
         raise GuardError("subject over 300 characters")
+
+
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def numbers_in(text):
+    """Every number in a text as a float (thousands separators ignored): `1,234.50` -> 1234.5."""
+    out = set()
+    for tok in NUMBER.findall(text or ""):
+        tok = tok.replace(",", "") if re.search(r",\d{3}(\D|$)", tok) else tok.replace(",", ".")
+        try:
+            out.add(round(float(tok), 4))
+        except ValueError:
+            pass
+    return out
+
+
+def invented_numbers(candidate, reference):
+    """Numbers in `candidate` that are not in `reference` (the text code wrote): any is an LLM-originated number."""
+    return sorted(numbers_in(candidate) - numbers_in(reference))

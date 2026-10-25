@@ -23,6 +23,11 @@ def build_parser() -> argparse.ArgumentParser:
     bn.add_argument("--env", choices=["sim"], default="sim")
     bn.add_argument("--cases", help="comma-separated case ids, e.g. P01,P05 (default: all)")
     bn.add_argument("--seed", type=int, default=0)
+    sm = sub.add_parser(
+        "smoke-llm", help="one small negotiation with the real model (needs LLM_ENABLED=1 + key; <= 10 calls)"
+    )
+    sm.add_argument("--case", default="P19")
+    sm.add_argument("--max-calls", type=int, default=10)
     db = sub.add_parser("db", help="app database: reset (empty it) or seed (register every built case)")
     db.add_argument("action", choices=["reset", "seed", "info"])
     sub.add_parser("arena", help="play cases against the hosted arena (regression only); see `parley arena -h`")
@@ -45,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_bench(args)
     if args.cmd == "db":
         return cmd_db(args)
+    if args.cmd == "smoke-llm":
+        return cmd_smoke_llm(args)
     if not args.cmd:
         ap.print_help()
     return 0
@@ -69,6 +76,49 @@ def cmd_cases(args) -> int:
         print(f"{c['case_id']:10} {c['type']:15} {goal:14} {len(c['suppliers']):>3}  {c['title']}")
     print(f"{len(cases)} cases")
     return 0
+
+
+def cmd_smoke_llm(args) -> int:
+    import asyncio
+    import tempfile
+    from pathlib import Path
+
+    from .agents.llm import AnthropicProvider, llm_status
+    from .knowledge.cases import get_case
+    from .runtime.factory import make_runner
+    from .runtime.store import Store
+
+    store = Store(Path(tempfile.mkdtemp()) / "smoke.db")  # throwaway DB: usage is counted here
+    provider = AnthropicProvider(store=store)
+    if not provider.enabled or not llm_status(store)["enabled"]:
+        print("LLM is off: set LLM_ENABLED=1 and ANTHROPIC_API_KEY (environment or code/parley/.env)")
+        return 1
+    complete = provider.complete
+
+    def capped(*a, **kw):  # hard limit on real calls for the smoke run
+        return complete(*a, **kw) if store.usage_total()["calls"] < args.max_calls else None
+
+    provider.complete = capped
+    runner = make_runner(store, run_root=Path(tempfile.mkdtemp()), provider=provider)
+    case = get_case(args.case, runner.world)
+
+    async def go():
+        runner.create(case, level="L3")
+        task = runner.start(case["case_id"])
+        while not task.done():
+            for a in store.approvals("pending"):
+                runner.decide(a["id"], True, by="smoke")
+            await asyncio.sleep(0.05)
+        await task
+
+    asyncio.run(go())
+    row = store.get_case(case["case_id"])
+    sources = [e["data"].get("writer") for e in store.events(case["case_id"]) if e["kind"] == "email_sent"]
+    u = store.usage_total()
+    print(
+        f"{case['case_id']}: {row['status']}, e-mail text by {sources}; {u['calls']} real calls, ~${u['cost_usd']:.4f}"
+    )
+    return 0 if row["status"] == "done" else 1
 
 
 def cmd_db(args) -> int:

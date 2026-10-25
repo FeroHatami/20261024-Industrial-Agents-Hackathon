@@ -10,6 +10,8 @@ import asyncio
 from datetime import datetime
 from pathlib import Path
 
+from ..agents.analyst import analyze
+from ..agents.llm import FakeProvider
 from ..agents.negotiator import Negotiator
 from ..config import RUNS_DIR
 from ..core import policy as policy_lib
@@ -31,16 +33,21 @@ class _Ctl:
         self.wake = asyncio.Event()
         self.killed = False
         self.task = None
+        self.analyzed = set()  # message ids the analyst has read
+        self.flagged = {}  # thread id -> flags of a supplier e-mail that needs a person's eyes
 
 
 class CaseRunner:
-    def __init__(self, store: Store, env_factory, facts, *, bus=None, run_root=None, step_delay=0.0, world=None):
+    def __init__(
+        self, store: Store, env_factory, facts, *, bus=None, run_root=None, step_delay=0.0, world=None, provider=None
+    ):
         """`env_factory(env_kind, env_config) -> Environment`; `facts`: claims.Facts for the negotiator."""
         self.store, self.env_factory, self.facts = store, env_factory, facts
         self.bus = bus or Bus()
         self.run_root = Path(run_root) if run_root else RUNS_DIR
         self.step_delay = step_delay
         self.world = world
+        self.provider = provider or FakeProvider()  # LLM (analyst, writer); the fake one means code-only fallbacks
         self._ctl: dict[str, _Ctl] = {}
         self.bus.subscribe(self._persist_event)
 
@@ -192,7 +199,7 @@ class CaseRunner:
         case = row["case_file"]
         env = self.env_factory(row["env_kind"], row["env_config"])
         run_dir = self.run_root / row["run_id"]
-        nego = Negotiator(self.facts, run_dir=run_dir, bus=self.bus)
+        nego = Negotiator(self.facts, run_dir=run_dir, bus=self.bus, provider=self.provider)
         try:
             resumed = bool(self.store.messages(case_id))
             case, threads = await asyncio.to_thread(self._open_or_resume, env, case, case_id)
@@ -202,6 +209,7 @@ class CaseRunner:
                 if env.result is not None or await self._gate(case_id, ctl):
                     break
                 threads = env.threads()
+                await self._analyze_new(case_id, case, threads, ctl)
                 if not live_threads(threads):
                     await self._execute(
                         case_id, case, env, nego, next(iter(threads)), {"action": {"type": "walk_away"}}
@@ -222,6 +230,19 @@ class CaseRunner:
             self.store.set_case(case_id, status="error", note=f"{type(e).__name__}: {e}")
             self._emit(case_id, "note", f"case stopped by an error: {type(e).__name__}: {e}", error=True)
             raise
+
+    async def _analyze_new(self, case_id, case, threads, ctl):
+        """The Analyst reads each new supplier e-mail once; flagged e-mails escalate the next move to a person."""
+        for sid, msgs in threads.items():
+            last = next((m for m in reversed(msgs) if m.get("from") != "buyer"), None)
+            mid = last and last.get("message_id")
+            if not mid or mid in ctl.analyzed:
+                continue
+            ctl.analyzed.add(mid)
+            a = await asyncio.to_thread(analyze, self.provider, last)
+            self._emit(case_id, "analysis", f"Analyst: {a.summary}", supplier=sid, analysis=a.model_dump(mode="json"))
+            if a.injection_flags:
+                ctl.flagged[sid] = a.injection_flags
 
     async def _gate(self, case_id, ctl):
         """Wait while paused; True when the case was killed."""
@@ -251,6 +272,9 @@ class CaseRunner:
             terms = msg["term_sheets"][0]["terms"]
         rounds = sum(m.get("from") == "buyer" for ev in threads.values() for m in ev)
         verdict = policy_lib.check(self.store.get_policy(case_id), pol_kind, case, terms, rounds)
+        if verdict.mode == "auto" and sid in ctl.flagged:
+            flags = "; ".join(ctl.flagged[sid])[:200]
+            verdict = policy_lib.Verdict("approve", f"escalated: the supplier's e-mail was flagged ({flags})", "buyer")
         if verdict.mode == "auto":
             return True
         payload = {"message": msg, "terms": terms}
@@ -278,6 +302,7 @@ class CaseRunner:
                 return None
             a = self.store.get_approval(aid)
             if a["status"] == "approved":
+                ctl.flagged.pop(sid, None)
                 self._status(case_id, "running", "approved, continuing")
                 return True
             if a["status"] == "rejected":

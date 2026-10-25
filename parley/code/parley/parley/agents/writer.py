@@ -3,8 +3,21 @@ Deterministic for now: the claims and the sheets are already verified by code, s
 carry them. A guard runs on every outgoing e-mail: unknown IDs, leaked urgency or budget, and
 over-long text are refused before anything is sent."""
 
+from pathlib import Path
+
 from ..core.claims import MAX_CLAIMS_PER_MESSAGE
-from ..core.guard import ID_PATTERN, LEAK_PATTERN, MAX_WORDS, GuardError, guard, words  # noqa: F401
+from ..core.guard import (  # noqa: F401
+    ID_PATTERN,
+    LEAK_PATTERN,
+    MAX_WORDS,
+    GuardError,
+    guard,
+    invented_numbers,
+    words,
+)
+
+SYSTEM = (Path(__file__).parent / "prompts" / "writer.md").read_text()
+LLM_MAX_WORDS = 120
 
 
 def compose(sheets, claims, offer_label="Option"):
@@ -43,3 +56,37 @@ def describe(terms):
         else:
             parts.append(f"{key.replace('_', ' ')} {value}")
     return ", ".join(parts)
+
+
+def llm_rewrite(provider, mail, sheets, known_ids, subject=None):
+    """Let the model rephrase the code-written draft. Returns (mail, source) with source `llm` or `template`.
+
+    The model may only change words: the guard then refuses unknown IDs, leaks and over-long text, every number must
+    already be in the draft, and every term sheet price and cited ID must survive. Any failure keeps the template.
+    """
+    draft = mail["body"]
+    out = provider.complete(
+        SYSTEM,
+        [{"role": "user", "content": "DRAFT:\n" + draft}],
+        max_tokens=500,
+        purpose="writer",
+    )
+    if not isinstance(out, str) or not out.strip():
+        return mail, "template"
+    body = out.strip()
+    try:
+        guard(body, known_ids, subject)
+        if words(body) > LLM_MAX_WORDS + 30:
+            raise GuardError("llm text too long")
+        if bad := invented_numbers(body, draft):
+            raise GuardError(f"numbers not from code: {bad}")
+        for s in sheets:
+            price = s.terms.get("unit_price")
+            if price is not None and f"{price:.2f}" not in body:
+                raise GuardError("a term sheet price is missing")
+        for m in ID_PATTERN.finditer(draft):
+            if m.group(0).rstrip(".") not in body:
+                raise GuardError(f"cited id dropped: {m.group(0)}")
+    except GuardError:
+        return mail, "template"
+    return {**mail, "body": body}, "llm"
