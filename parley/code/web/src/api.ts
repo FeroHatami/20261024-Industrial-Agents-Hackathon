@@ -77,7 +77,7 @@ export const api = {
     post(`/approvals/${id}`, { decision, note }),
   runs: () => req<{ run_id: string; files: string[] }[]>("/runs"),
   run: (id: string) => req<Record<string, RunEvent[]>>(`/runs/${enc(id)}`),
-  bench: () => req<Bench | null>("/bench/latest"),
+  bench: () => req<Partial<Bench>>("/bench/latest").then((b) => (b && b.rows ? (b as Bench) : null)),
   settings: () => req<Settings>("/settings"),
   putSettings: (body: Partial<{ autonomy: Level; llm_enabled: boolean }>) =>
     req<Settings>("/settings", { method: "PUT", body: JSON.stringify(body) }),

@@ -5,6 +5,7 @@ autonomy policy, one decision per approval) holds for the UI, the API and the ch
 """
 
 import json
+import math
 
 from ..core.domain import Policy
 from ..knowledge.cases import get_case
@@ -30,9 +31,33 @@ AGENT_ROWS = [
 ]
 
 
+def _finite(x):
+    if isinstance(x, float):
+        return x if math.isfinite(x) else None
+    if isinstance(x, dict):
+        return {k: _finite(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_finite(v) for v in x]
+    return x
+
+
 def _preview(m):
     text = (m["body"] or "").strip().split("\n")
-    line = next((ln for ln in text if ln.strip() and not ln.lower().startswith(("dear", "guten tag", "thank you"))), "")
+    skip = (
+        "dear",
+        "guten tag",
+        "hello",
+        "hi ",
+        "thank you",
+        "viele gr",
+        "best regards",
+        "kind regards",
+        "mit freundlichen",
+    )
+    lines = [ln.strip() for ln in text if ln.strip()]
+    lines = [ln for ln in lines if not ln.lower().startswith(skip)]
+    # the first sentence that carries content; signature lines come last, so they only win when nothing else is left
+    line = next((ln for ln in lines if len(ln) > 25), lines[0] if lines else "")
     return (line or m["subject"] or "")[:110]
 
 
@@ -199,6 +224,7 @@ class AppService:
         case = row["case_file"]
         result = row["result"] or {}
         opens, nows = [], []
+        best_t, best_msg = None, None
         for t in self.store.threads(case_id):
             msgs = self.store.messages(case_id, t["thread_id"])
             first_in = next((m for m in msgs if m["direction"] == "in"), None)
@@ -207,6 +233,9 @@ class AppService:
                 opens.append(c)
             if t["standing_c"] and t["status"] not in ("walked_away", "no_bid"):
                 nows.append(t["standing_c"])
+                if best_t is None or t["standing_c"] < best_t["standing_c"]:
+                    best_t = t
+                    best_msg = next((m for m in reversed(msgs) if m["direction"] == "in" and m["term_sheets"]), None)
         alt = (case["buyer"].get("alternative") or {}).get("terms", {})
         c_alt = result.get("c_alt")
         if c_alt is None and alt.get("unit_price"):
@@ -224,8 +253,20 @@ class AppService:
             "saved_pct": round(100 * (c_open - c_now) / c_open, 2) if c_open and c_now else None,
             "score": result.get("score"),
             "deal": result.get("deal"),
-            "breakdown": result.get("cost_breakdown"),
+            "breakdown": result.get("cost_breakdown") or self._standing_breakdown(case, best_msg),
         }
+
+    def _standing_breakdown(self, case, msg):
+        """Where the cost of the standing offer comes from (the cheapest live thread's last sheet)."""
+        if not msg:
+            return None
+        from arena_kit.docs import standard_terms
+
+        from ..core.pricing import default_standard
+
+        standard = {**default_standard(case), **standard_terms([msg["raw"]])}
+        _, bd = timeline._cost(case, msg["term_sheets"][-1]["terms"], standard)
+        return bd or None
 
     def memory(self, supplier_id):
         return self.store.memory(supplier_id)
@@ -246,7 +287,7 @@ class AppService:
         d = self.runner.run_root / run_id
         if not d.is_dir():
             raise KeyError(run_id)
-        return {f.stem: read_events(f) for f in sorted(d.glob("*.jsonl"))}
+        return self.dump({f.stem: read_events(f) for f in sorted(d.glob("*.jsonl"))})
 
     # -- writes (every one checks the server mode first) ------------------------------------------
 
@@ -308,4 +349,5 @@ class AppService:
         self.runner.add_note(case_id, thread_id, text[:1000])
 
     def dump(self, obj):
-        return json.loads(json.dumps(obj, default=str))
+        """JSON-safe copy: non-finite floats (an impossible cost is inf) become null."""
+        return _finite(json.loads(json.dumps(obj, default=str, allow_nan=True)))

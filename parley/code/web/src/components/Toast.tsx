@@ -16,7 +16,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((text: string, tone: "error" | "ok" = "error") => {
     const id = nextId.current++;
     setToasts((t) => (t.some((x) => x.text === text) ? t : [...t, { id, text, tone }]));
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "ok" ? 2500 : 5000);
   }, []);
   useEffect(() => onApiError((m) => push(m, "error")), [push]);
   return (

@@ -68,8 +68,12 @@ export function NewNegotiationModal({
     onSuccess: async (r) => {
       toast(`Started ${r.case_id.replace("case:", "")}`, "ok");
       await qc.invalidateQueries();
-      const chats = await api.chats();
-      const t = chats.threads.find((x) => x.case_id === r.case_id);
+      // the runner opens the threads a moment after the case is created
+      let t;
+      for (let i = 0; i < 20 && !t; i++) {
+        t = (await api.chats()).threads.find((x) => x.case_id === r.case_id);
+        if (!t) await new Promise((res) => setTimeout(res, 250));
+      }
       onClose();
       if (t) nav(`/chat/${t.chat_id}`);
     },

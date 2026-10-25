@@ -54,25 +54,30 @@ function ChatRoute({
         {detailsOpen && <DetailsPane thread={thread} onClose={() => setDetailsOpen(false)} />}
       </>
     );
-  if (!chats) return <div className="flex-1" />;
-  return <Navigate to="/" replace />;
+  return (
+    <div className="chat-bg flex-1">
+      <Empty icon={<MessageSquare size={40} />} title={chats ? "Opening conversation…" : "Loading…"} hint="If this stays, pick a negotiation on the left." />
+    </div>
+  );
 }
 
 function Welcome({ onNew, hasThreads }: { onNew: () => void; hasThreads: boolean }) {
   return (
-    <div className="chat-bg flex flex-1 items-center justify-center">
-      <Empty
-        icon={<MessageSquare size={48} />}
-        title={hasThreads ? "Pick a negotiation" : "No negotiations yet"}
-        hint={
-          hasThreads
-            ? "Select a conversation on the left, or ask the Buyer Copilot."
-            : "Start your first negotiation: pick a built case, paste a supplier e-mail, or run a simulated RFQ."
-        }
-      />
+    <div className="chat-bg flex flex-1 flex-col items-center justify-center">
+      <div className="h-[260px]">
+        <Empty
+          icon={<MessageSquare size={48} />}
+          title={hasThreads ? "Pick a negotiation" : "No negotiations yet"}
+          hint={
+            hasThreads
+              ? "Select a conversation on the left, or ask the Buyer Copilot."
+              : "Start your first negotiation: pick a built case, paste a supplier e-mail, or run a simulated RFQ."
+          }
+        />
+      </div>
       {!hasThreads && (
-        <button onClick={onNew} className="absolute mt-52 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
-          New negotiation
+        <button onClick={onNew} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-card">
+          Start a negotiation
         </button>
       )}
     </div>

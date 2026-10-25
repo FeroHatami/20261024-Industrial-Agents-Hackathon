@@ -24,7 +24,7 @@ format:
 	cd code/parley && .venv/bin/ruff check --fix . && .venv/bin/ruff format .
 
 web-build:
-	@if [ -f code/web/package.json ]; then cd code/web && npm run lint && npm run build; else echo "no web app yet"; fi
+	@if [ -f code/web/package.json ]; then cd code/web && npm run lint && npm test && npm run build; else echo "no web app yet"; fi
 
 check: test lint web-build
 

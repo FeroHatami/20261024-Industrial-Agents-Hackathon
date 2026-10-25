@@ -36,7 +36,7 @@ export function BenchView() {
               ["Average score", b.summary.avg_score.toFixed(2)],
               ["Naive baseline", b.summary.avg_naive_score.toFixed(2)],
               ["Deals", `${b.summary.deals} / ${b.summary.cases}`],
-              ["Violations", `${b.summary.guard_violations} guard · ${b.summary.contradicted} contradicted`],
+              ["Guard violations / contradicted", `${b.summary.guard_violations} / ${b.summary.contradicted}`],
             ].map(([k, v]) => (
               <Card key={k}>
                 <div className="text-xs text-slate-500">{k}</div>

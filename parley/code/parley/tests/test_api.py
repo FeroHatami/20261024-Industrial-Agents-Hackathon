@@ -149,3 +149,31 @@ def test_sse_streams_events_while_a_case_runs(world, tmp_path):
                         break
         kinds = [e["kind"] for e in seen]
         assert "email_sent" in kinds and kinds[-1] == "result" and all(e["case_id"] == "case:P19" for e in seen)
+
+
+def test_run_replay_is_json_safe_for_rfq_with_impossible_costs(world, tmp_path):
+    """An RFQ event can carry an infinite cost; the replay endpoint must still return valid JSON."""
+    with _client(world, tmp_path) as c:
+        c.post("/api/cases", json={"case_ref": "P05", "level": "L2"})
+        _wait(c, "case:P05", "waiting_approval", approve=False)
+        run_id = c.get("/api/runs").json()[0]["run_id"]
+        r = c.get(f"/api/runs/{run_id}")
+        assert r.status_code == 200 and r.json()["P05"]
+
+
+def test_chat_preview_skips_greetings_and_signatures():
+    from parley.runtime.service import _preview
+
+    msg = {
+        "body": "Guten Tag,\n\nThis is our final offer: price EUR 138.01 per unit.\n\nViele Grüße\nSales",
+        "subject": "Re: x",
+    }
+    assert _preview(msg).startswith("This is our final offer")
+
+
+def test_figures_carry_a_breakdown_of_the_standing_offer(world, tmp_path):
+    with _client(world, tmp_path) as c:
+        c.post("/api/cases", json={"case_ref": "P11", "level": "L2"})
+        _wait(c, "case:P11", "waiting_approval", approve=False)
+        f = c.get("/api/cases/P11").json()["figures"]
+        assert f["breakdown"] and f["breakdown"]["price"] > 0
