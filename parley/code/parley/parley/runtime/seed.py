@@ -2,13 +2,15 @@
 
 import asyncio
 import contextlib
+import shutil
 
-from ..core.domain import Policy
+from ..config import MAIL_DIR
 from ..knowledge.cases import get_case
 from .factory import make_runner, register_cases
 from .store import Store
 
 FINISHED = [("P01", "L3"), ("P05", "L3"), ("P11", "L3")]  # price increase, RFQ with 3 bidders, quality
+ENV_KIND = "mail"  # the suppliers answer by .eml files, so var/mail/outbox fills up like a real mailbox
 WAITING = ("P02", "L2")  # stops at the first held move, so the Approvals inbox is not empty
 
 
@@ -44,16 +46,17 @@ async def _run_until_held(runner, store, case_id, timeout=60):
 async def seed_async(store=None, world=None, bench=True, log=print):
     store = store or Store()
     store.reset()
+    shutil.rmtree(MAIL_DIR, ignore_errors=True)
     runner = make_runner(store, world)
     register_cases(runner)
     for ref, level in FINISHED:
         case_id = get_case(ref, runner.world)["case_id"]
-        store.set_policy(Policy(level=level), case_id)
+        runner.create(get_case(ref, runner.world), level=level, env_kind=ENV_KIND)
         log(f"running {ref} ({level}) ...")
         await _run_to_end(runner, store, case_id)
     ref, level = WAITING
     case_id = get_case(ref, runner.world)["case_id"]
-    store.set_policy(Policy(level=level), case_id)
+    runner.create(get_case(ref, runner.world), level=level, env_kind=ENV_KIND)
     log(f"running {ref} ({level}) until it needs approval ...")
     await _run_until_held(runner, store, case_id)
     if bench:

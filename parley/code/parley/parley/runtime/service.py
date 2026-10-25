@@ -291,7 +291,7 @@ class AppService:
 
     # -- writes (every one checks the server mode first) ------------------------------------------
 
-    def start_case(self, ref=None, *, email=None, level=None, env_kind="sim", seed=0):
+    def start_case(self, ref=None, *, email=None, level=None, env_kind="mail", seed=0):
         """Open a case from a built case id (P01), a pasted supplier e-mail, or a case dict, and start it."""
         self._write()
         if email:

@@ -12,6 +12,8 @@ def world():
 
 def test_seed_fills_the_demo_db(world, tmp_path, monkeypatch):
     monkeypatch.setattr("parley.runtime.runner.RUNS_DIR", tmp_path / "runs")
+    monkeypatch.setattr("parley.runtime.seed.MAIL_DIR", tmp_path / "mail")
+    monkeypatch.setattr("parley.envs.mail.MAIL_DIR", tmp_path / "mail")
     store = Store(tmp_path / "seed.db")
     lines = []
     rows = seed(store=store, world=world, bench=False, log=lines.append)
@@ -20,3 +22,5 @@ def test_seed_fills_the_demo_db(world, tmp_path, monkeypatch):
     assert status["P02"] == "waiting_approval" and store.approvals("pending", "case:P02")
     assert sum(s == "ready" for s in status.values()) >= 10
     assert len(store.messages("case:P05")) > 6  # an RFQ with several bidders
+    out = sorted((tmp_path / "mail" / "outbox").glob("P01.*.eml"))
+    assert out and b"In-Reply-To" in out[-1].read_bytes()  # threaded e-mails on disk

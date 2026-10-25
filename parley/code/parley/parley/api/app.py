@@ -32,7 +32,7 @@ class NewCase(BaseModel):
     case_ref: str | None = None  # a built case id: P01, case:P05, S01
     email: str | None = None  # a pasted supplier e-mail
     level: str | None = None
-    env_kind: str = "sim"
+    env_kind: str = "mail"
     seed: int = 0
     start: bool = True
 

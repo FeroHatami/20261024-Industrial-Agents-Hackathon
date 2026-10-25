@@ -40,6 +40,12 @@ demo:
 	cd code/parley && .venv/bin/python -m parley.cli seed --if-empty
 	cd code/parley && SIM_DEMO_DELAY_S=$${SIM_DEMO_DELAY_S:-1.5} .venv/bin/python -m parley.cli serve --port $(PORT)
 
+bench:
+	cd code/parley && .venv/bin/python -m parley.cli bench --env sim
+
+smoke:
+	cd code/parley && LLM_ENABLED=1 .venv/bin/python -m parley.cli smoke-llm
+
 dev:
 	@echo "API on :8000 (reload) and the web app on :5173"
 	cd code/parley && (SIM_DEMO_DELAY_S=$${SIM_DEMO_DELAY_S:-1.5} .venv/bin/python -m parley.cli serve --port 8000 --reload &) ; cd code/web && npm run dev
