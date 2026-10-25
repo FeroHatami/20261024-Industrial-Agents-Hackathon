@@ -2,7 +2,13 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1–M7 are DONE. Start **M8 (cockpit web UI)**: scaffold `code/web` (Vite + React + TS strict + Tailwind + TanStack Query + lucide-react; vitest; ESLint; `npm run build`/`lint`/`test`), Vite proxy `/api` → `:8000`. Read `03-Architecture/Product-Surface.md`, the prompt's §4 M8 layout spec and look at `assets/tacto-ui-reference/*.jpg` first. The Makefile `web-build` already runs `npm run lint && npm run build` once `code/web/package.json` exists; `make demo` builds the web app if `dist/` is missing, then runs `parley serve --port 8000` (SIM_DEMO_DELAY_S default 1.5) and opens the browser; `make dev` = API --reload + vite.
+- M1–M8 are DONE (cockpit UI built, vitest 8 pass, Playwright 2 tests pass, screenshots in `night/screens/` reviewed). Start **M9 (seed, demo, docs)**:
+  1. `make seed` → `parley db seed`/new `parley seed` command: reset DB, pre-run P01 (price ↑), P05 (RFQ 3 bidders), P11 (quality) to completion (auto-approve via `runner.decide`, status `done`), leave one case in `waiting_approval` (e.g. P02 at L2) and one `ready` (P03...). Also run `parley bench --env sim` once so `/bench` is filled. LLM off. Make `make demo` seed automatically if the DB has no cases? (decide; seed must not wipe a user's DB silently — `make demo` should only seed when DB empty).
+  2. `RUN_ME.md` at repo root (prereqs, make setup/seed/demo/dev, real-LLM enablement, 3-min demo script, troubleshooting).
+  3. Vault: Roadmap + Phase notes statuses, `code/parley/PROGRESS.md`, Home.md status line, ADR-0005 (SQLite store), ADR-0006 (LocalMailbox first) from `_templates/ADR.md`.
+  4. §7 final acceptance (fresh-shell `make setup && make check`, `make seed && make demo`), `night/MORNING_REPORT.md`, `STATUS: DONE`.
+  Spare time after M9 (it is early: ~03:45 now, deadline 09:00): stretch list (S03 floor fix, supplier memory → dossier, /bench chart, copilot streaming, dark mode, PDF quote, ArenaEnv) and UI polish; check real-LLM smoke is impossible without key.
+- Web: `code/web` (Vite 8 + React 19 + TS strict + Tailwind 4 + TanStack Query + react-router + lucide). `npm run build|lint|test`; `make e2e` = build + `npx playwright test` (starts its own server on :8011 with PARLEY_VAR=/tmp/parley-e2e, writes `night/screens/*.png`). `make check` = pytest + ruff + web lint/vitest/build + e2e. Files: `src/App.tsx` (routes /, /chat/:id, /approvals, /bench, /settings, /replay/:runId), `components/{Sidebar,ChatList,ChatPane,AgentPane,CopilotPane,DetailsPane,NewNegotiation,Bubbles,TermSheetCard,ClaimChips,SideSheet,Toast,ErrorBoundary,ui}.tsx`, `hooks/useStream.ts` (single SSE → invalidates queries), `api.ts`, `types.ts`, `lib/format.ts`.
 - **API contract for the UI** (all under /api; implemented in `parley/api/app.py`, tested in `tests/test_api.py`):
   - `GET /health`; `GET /cases` (rows: case_id,title,type,status(ready|running|waiting_approval|paused|suggest_only|done|killed|error),result,policy,pending_approvals…); `POST /cases` {case_ref|email, level?, env_kind='sim'|'mail', seed?} → {case_id} (starts it; 422 for unmatched pasted e-mail); `GET /cases/{id}` (id may be `P01` or `case:P01`: row + case_file + threads + approvals + `figures` {c_open,c_now,c_alt,c_best,saved_eur,saved_pct,score,deal,breakdown} + `dossier` {tags,evidence,profile,contract,scorecard,quality,late_payments,history,…}); `GET /cases/{id}/dossier?supplier=`; `GET /cases/{id}/events`; `POST /cases/{id}/start|pause|resume|kill`; `GET /suppliers/{id}/memory`.
   - `GET /chats` → {copilot:{chat_id:'copilot'}, threads:[{chat_id:'thread--P01--70110', case_id, case_title, case_type, type_label, case_status, supplier_id, supplier_name, category, status(open|final_offer|agreed|walked_away|no_bid|waiting_approval|lost|paused|killed…), preview, last_ts, unread, saved_eur, category_goal}], agents:[{chat_id:'agent--researcher'|'agent--analyst'|'agent--writer',name,blurb}], approvals:int}. Only started cases appear; not-started cases come from `GET /cases` (status ready).
@@ -78,12 +84,12 @@ STATUS: IN PROGRESS
 - [x] Server owns runner; server-side policy enforcement; serves `code/web/dist` at `/`.
 (Done when: TestClient covers every route; SSE test receives events during a sim case; `make demo` serves UI+API on :8000.)
 
-### M8 Cockpit web UI — target 08:15
-- [ ] Scaffold `code/web` (Vite+React+TS+Tailwind, TanStack Query, lucide-react), proxy /api → :8000.
-- [ ] Left sidebar (header + autonomy chip, search, pinned Copilot, negotiations grouped by case w/ avatar/badge/preview/status dot/unread/€ saved, Agents, Approvals badge, + New negotiation modal).
-- [ ] Chat pane (header + controls, bubbles, term-sheet cards with C total + breakdown, claim chips, attachments side sheet, reasoning bubbles, approval cards, composer modes, SSE live + typing indicator).
-- [ ] Details pane (case file, dossier tags w/ tooltips, savings card, cost bar, supplier memory, replay link); views /approvals, /replay/:runId, /bench, /settings.
-- [ ] Polish (empty states, skeletons, error toast, ↑/↓ nav, 1280–1440 px, € formatting, no console errors); vitest (TermSheetCard, ClaimChips, ChatList); Playwright smoke → `night/screens/*.png`; look at screenshots and fix.
+### M8 Cockpit web UI — target 08:15 (DONE)
+- [x] Scaffold `code/web` (Vite+React+TS+Tailwind, TanStack Query, lucide-react), proxy /api → :8000.
+- [x] Left sidebar (header + autonomy chip, search, pinned Copilot, negotiations grouped by case w/ avatar/badge/preview/status dot/unread/€ saved, Agents, Approvals badge, + New negotiation modal).
+- [x] Chat pane (header + controls, bubbles, term-sheet cards with C total + breakdown, claim chips, attachments side sheet, reasoning bubbles, approval cards, composer modes, SSE live + typing indicator).
+- [x] Details pane (case file, dossier tags w/ tooltips, savings card, cost bar, supplier memory, replay link); views /approvals, /replay/:runId, /bench, /settings.
+- [x] Polish (empty states, skeletons, error toast, ↑/↓ nav, 1280–1440 px, € formatting, no console errors); vitest (TermSheetCard, ClaimChips, ChatList); Playwright smoke → `night/screens/*.png`; look at screenshots and fix.
 (Done when: npm build + lint + vitest pass; Playwright smoke passes; screenshots reviewed.)
 
 ### M9 Seed, demo, docs — target 08:45
@@ -94,6 +100,8 @@ STATUS: IN PROGRESS
 (Done when: fresh shell `make setup && make seed && make demo` works; Playwright smoke passes.)
 
 ## Decisions
+- 03:40 UI: ready-but-not-started cases live in a collapsed "Ready to start (N)" sidebar group + the New-negotiation modal; thread chats exist only once a case started. Details pane starts closed below 1400 px width. Copilot context case = last opened thread's case. Tailwind 4 via `@tailwindcss/vite`; no storage APIs.
+- 03:40 Backend fixes found by the UI: naive-datetime timeline ordering (UTC), `GET /runs/{id}` JSON-safe (inf→null via `AppService.dump`), chat preview skips greetings/signatures, `figures.breakdown` falls back to the standing offer's breakdown.
 - 02:50 Added `code/parley/var/`, `node_modules/`, `code/web/dist/`, `night/STOP` to root `.gitignore` — runtime data and build output stay out of git (night/logs already ignored via night/.gitignore).
 - 02:50 Use the root `Makefile` (GNU make 3.81 present) — no scripts/*.sh fallback needed.
 
@@ -126,3 +134,4 @@ STATUS: IN PROGRESS
 - 03:12 M5 done: mailcodec, MailEnv/LocalMailbox/SmtpImapTransport/SimBridge, mail env in runner, paste-email intake — tests: 111 passed, ruff ok, web build: n/a
 - 03:16 M6 done: llm providers, analyst, LLM writer w/ guard+fallback, copilot, AppService, red-team tests, smoke-llm cmd — tests: 132 passed, ruff ok, web build: n/a
 - 03:25 M7 done: AppService, timeline, SSE, FastAPI routes (all covered), `parley serve`, Makefile demo/dev — tests: 136 passed, ruff ok, web build: n/a (M8 next); live smoke on :8765 OK
+- 03:41 M8 done: web cockpit (sidebar, chat, bubbles, term-sheet cards, claim chips, approvals, details, copilot, bench, settings, replay) + vitest 8 + Playwright 2 tests, screenshots in night/screens/ — tests: 140 py passed, ruff ok, web lint/vitest/build ok, e2e ok

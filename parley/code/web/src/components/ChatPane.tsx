@@ -99,7 +99,7 @@ export function ThreadHeader({
       <Avatar name={thread.supplier_name} category={thread.category} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <h2 className="truncate text-[15px] font-semibold text-slate-900">{thread.supplier_name}</h2>
+          <h2 className="min-w-0 truncate text-[15px] font-semibold text-slate-900">{thread.supplier_name}</h2>
           <StatusBadge status={thread.status === "open" && status !== "running" ? status : thread.status} />
         </div>
         <p className="truncate text-xs text-slate-500">

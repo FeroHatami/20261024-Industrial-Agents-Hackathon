@@ -15,6 +15,7 @@ test("cockpit smoke: start P01 at L3, watch it run, open card + details, ask the
 
   await page.goto("/");
   await expect(page.getByText("Parley").first()).toBeVisible();
+  await expect(page.locator('main[data-connected="true"]')).toBeVisible(); // the SSE stream is open
   await shot(page, "01-empty.png");
 
   // start P01 at L3

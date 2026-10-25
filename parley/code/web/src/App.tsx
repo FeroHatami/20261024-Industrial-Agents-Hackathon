@@ -90,7 +90,7 @@ export default function App() {
   const chats = useQuery({ queryKey: ["chats"], queryFn: api.chats, refetchInterval: 6000 });
   const cases = useQuery({ queryKey: ["cases"], queryFn: api.cases, refetchInterval: 8000 });
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(() => window.innerWidth >= 1400);
   const [modal, setModal] = useState<{ preselect: string | null } | null>(null);
   const [contextCase, setContextCase] = useState<string | null>(null);
   const selectedId = loc.pathname.startsWith("/chat/") ? decodeURIComponent(loc.pathname.slice(6)) : null;

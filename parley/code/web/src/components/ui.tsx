@@ -34,7 +34,7 @@ export function StatusDot({ status, className = "" }: { status: string; classNam
 export function StatusBadge({ status }: { status: string }) {
   const m = STATUS_META[status] ?? { label: status, dot: "bg-slate-300" };
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
       <span className={`h-1.5 w-1.5 rounded-full ${m.dot}`} />
       {m.label}
     </span>
