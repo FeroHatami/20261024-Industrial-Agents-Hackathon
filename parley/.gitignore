@@ -9,3 +9,8 @@ runs/
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
 resources/tacto-arena-kit.zip
+code/parley/var/
+node_modules/
+code/web/dist/
+night/logs/
+night/STOP
