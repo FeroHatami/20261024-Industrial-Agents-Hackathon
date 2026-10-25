@@ -2,17 +2,16 @@ STATUS: IN PROGRESS
 # Night state — Parley MVP
 
 ## Next iteration starts here
-- M1, M2, M3 are DONE. Start **M4 (app DB + runtime)**, first task: `code/parley/parley/runtime/store.py` (SQLAlchemy 2.0, SQLite at `config.DB_PATH`).
+- M1–M4 are DONE. Start **M5 (e-mail layer)**: `code/parley/parley/envs/mail.py` (MailEnv + LocalMailbox + SmtpImapTransport), then inbound parsing + "paste an e-mail" intake. Consider doing M6 (LLM agents) before M5's SMTP part if time is short; M7 API + M8 UI are the priority for the demo (cut M5 depth: LocalMailbox + .eml threading first, SMTP last).
 - Branch `night/mvp`. From repo root: `make check` (pytest + ruff + web build when code/web exists); `make format` fixes ruff. Python: `code/parley/.venv/bin/python`.
-- Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py` (paths: VAR, CASES_DIR, BENCH_DIR, RUNS_DIR, DB_PATH, MAIL_DIR, WEB_DIST, load_env, env_flag). `engine/*.py` = `sys.modules` alias shims (old tests).
-- Environment protocol (`envs/base.py`): `open(case_ref)->(case, threads)`, `send(sid, msg)->reply`, `close(sid, action)->result`, `attachment(id)->bytes`, `threads()`; thread id == supplier id (e.g. `sup:70110`); messages are arena-shaped dicts (from, subject, body, term_sheets [{term_sheet_id, terms}], status, claim_results, attachments [{attachment_id,name,type,text}], message_id, in_reply_to, thread_id).
-- **SimEnv (done)** `envs/sim.py` (+`personas.py`, `sim_text.py`): `SimEnv(world, facts=None, seed=0, personas={sid: name}, voice=None)`; `.open('P01')`, `.send`, `.close`, `.reveal()` (hidden persona/floor), `.result` (kit-shaped: c_open, c_deal, c_alt, c_best, score, deal...). Raises `SimError` on invalid requests. `voice` = optional callable(text, persona)->text hook for the LLM voice (M6; guard must re-check numbers).
-- `runtime/play.py` `play(env, case_ref, agent)` = sync loop (returns (result, case, threads)); M4 runner should be async but follow the same steps (decide → send/close → refresh threads). `agents/negotiator.py` `Negotiator(facts).decide(case, threads)` is the strategist (emits events through its EventLog: `run_dir`, `bus` ctor args).
-- `runtime/bench.py` + `parley bench --env sim [--cases P01,P05] [--seed N]` → table + `var/bench/<stamp>.json` (`latest_bench()` for the API). Last run: 22 cases, 22 deals, avg score 0.92 vs naive 0.00, 0 guard violations, 0 contradicted.
-- Knowledge API (M2): `knowledge.world.World()`, `knowledge.cases` (`all_cases`, `get_case`, `write_cases`), `knowledge.dossier.build_world_dossier(world, case, sid, price, facts)`; CLI `cases list|build|show`, `dossier case:P01`.
-- Events: `runtime/events.py` Event, Bus (subscribe/publish), EventLog(path, bus).emit(kind, case_id, why, **data), `read_events(path)`.
-- Policy (ADR-0004) for M4: L0 suggest, L1 approve each send, L2 sends inside envelope / accept+walk need approval, L3 closes inside envelope; €250k/€1M approval thresholds (company.md) as an extra gate; demo default L2.
-- **TIME**: thin end-to-end demo beats depth. If a milestone overruns by >20 min, cut depth into Known issues. < 75 min left → M9 only. Tests in `code/parley/tests/` (conftest: `make_case`, `KIT`, `facts` fixture).
+- Layout: `code/parley/parley/{core,knowledge,agents,envs,runtime,api}` + `cli.py` + `config.py`. `engine/*.py` = alias shims (old tests).
+- Environment protocol (`envs/base.py`): `open(case_ref)->(case, threads)`, `send(sid, msg)->reply`, `close(sid, action)->result`, `attachment(id)->bytes`, `threads()`; thread id == supplier id; messages are arena-shaped dicts (from, subject, body, term_sheets [{term_sheet_id, terms}], status, claim_results, attachments [{attachment_id,name,type,text}], message_id, in_reply_to, thread_id).
+- **SimEnv** `envs/sim.py`: `SimEnv(world, facts=None, seed=0, personas={sid: name}, voice=None)`; deterministic (resume = replay our sent messages into a fresh env). `.result` kit-shaped (`deal` bool, `supplier_id`, c_open, c_deal, c_alt, c_best, score...).
+- **M4 (done)**: `runtime/store.py` `Store(path|':memory:')` (cases, parties, threads, messages(raw), attachments, events, approvals(pending/approved/rejected/suggested), policies('*' default = L2), supplier_memory, llm_usage; helper methods e.g. `add_message/messages/add_event/events/add_approval/approvals/decide_approval/get_policy/set_policy/memory/add_usage/usage_total`). `core/policy.py` `check(policy, kind counter|accept|walk_away, case, terms, rounds)->Verdict(mode auto|approve|suggest, reason, approver)`; L0 suggest, L1 approve every send+accept/walk, L2 accept/walk approve, L3 auto except deal value >€250k (head of purchasing) / >€1M (MD) always approve. `runtime/runner.py` `CaseRunner(store, env_factory, facts, bus=, run_root=, step_delay=, world=)`: `create(case, level=, env_kind=, env_config=)`, `start/pause/resume/kill(case_id)`, `decide(approval_id, approve, note, by)`, `add_note`, `resume_open()`, `await wait(case_id)`. Case statuses: ready, running, waiting_approval, paused, suggest_only, done, killed, error. All events persist to DB (bus subscriber) + JSONL `run_root/<run_id>/<case>.jsonl` (run_id on case row). New event kinds: status, approval_requested, approval_decided (data key `action` = send|accept|walk). `runtime/factory.py` `make_runner(store, world, bus)`, `register_cases(runner)`; CLI `parley db reset|seed|info`.
+- Note: most real cases are >€250k so even L3 needs approval on accept (policy by design); P19/P04/S01 are small. Demo seed must auto-approve via `runner.decide`.
+- `runtime/bench.py` + `parley bench --env sim`: 22 cases, avg 0.92 vs naive 0.00, 0 violations/contradicted.
+- Knowledge API: `knowledge.world.World()`, `knowledge.cases` (`all_cases`, `get_case`), `knowledge.dossier.build_world_dossier(world, case, sid, price, facts)`.
+- **TIME**: thin end-to-end demo beats depth. If a milestone overruns by >20 min, cut depth into Known issues. < 75 min left → M9 only. Tests in `code/parley/tests/`.
 
 ## Toolchain
 - Python 3.12.13 (`/opt/homebrew/bin/python3.12`), venv `code/parley/.venv`
@@ -45,9 +44,9 @@ STATUS: IN PROGRESS
 (Done when: all cases play to end; 0 guard violations, 0 contradicted; engine beats naive on average.)
 
 ### M4 App DB + runtime — target 05:30
-- [ ] `runtime/store.py` SQLAlchemy 2.0 SQLite `var/parley.db`: cases, parties, threads, messages, attachments, events, approvals, policies, supplier_memory, llm_usage; `parley db reset|seed`.
-- [ ] `runtime/runner.py` asyncio case runner over an Environment; persists to DB + JSONL; bus publish; resume; kill switch.
-- [ ] `core/policy.py` + `runtime/approvals.py`: L0–L3 envelope enforced before env calls; €250k/€1M thresholds; demo default L2.
+- [x] `runtime/store.py` SQLAlchemy 2.0 SQLite `var/parley.db`: cases, parties, threads, messages, attachments, events, approvals, policies, supplier_memory, llm_usage; `parley db reset|seed`.
+- [x] `runtime/runner.py` asyncio case runner over an Environment; persists to DB + JSONL; bus publish; resume; kill switch.
+- [x] `core/policy.py` (approvals live in runner/store; no separate approvals.py): L0–L3 envelope enforced before env calls; €250k/€1M thresholds; demo default L2.
 (Done when: pytest drives a full case via runner+SimEnv+DB at L2 (auto-approve) and L3; DB holds all messages/events; restart resumes.)
 
 ### M5 E-mail layer — target 06:00
@@ -111,3 +110,4 @@ STATUS: IN PROGRESS
 - 03:05 M1 done: parley/ package + shims, domain, Environment protocol, StrategyConfig, architecture tests, Makefile — tests: 62 passed, ruff ok, web build: n/a
 - 03:00 M2 done: World, case builder (22 cases), tags, Dossier v2, CLI cases/dossier — tests: 78 passed, ruff ok, web build: n/a
 - 03:30 M3 done: SimEnv (7 personas), runtime/play.py, runtime/bench.py, `parley bench`; case-builder fixes — tests: 92 passed, ruff ok, web build: n/a; bench: 22/22 deals, avg 0.92 vs naive 0.00, 0 violations, 0 contradicted
+- 03:35 M4 done: store, policy, async runner (L0–L3, approvals, pause/kill, resume by replay), factory, `parley db` — tests: 103 passed, ruff ok, web build: n/a

@@ -19,6 +19,9 @@ KINDS = (
     "walk_away",
     "result",
     "note",
+    "status",
+    "approval_requested",
+    "approval_decided",
 )
 
 

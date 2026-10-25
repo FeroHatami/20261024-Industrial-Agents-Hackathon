@@ -23,6 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
     bn.add_argument("--env", choices=["sim"], default="sim")
     bn.add_argument("--cases", help="comma-separated case ids, e.g. P01,P05 (default: all)")
     bn.add_argument("--seed", type=int, default=0)
+    db = sub.add_parser("db", help="app database: reset (empty it) or seed (register every built case)")
+    db.add_argument("action", choices=["reset", "seed", "info"])
     sub.add_parser("arena", help="play cases against the hosted arena (regression only); see `parley arena -h`")
     return ap
 
@@ -41,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_dossier(args)
     if args.cmd == "bench":
         return cmd_bench(args)
+    if args.cmd == "db":
+        return cmd_db(args)
     if not args.cmd:
         ap.print_help()
     return 0
@@ -64,6 +68,24 @@ def cmd_cases(args) -> int:
         goal = c["buyer"]["category_goal"]
         print(f"{c['case_id']:10} {c['type']:15} {goal:14} {len(c['suppliers']):>3}  {c['title']}")
     print(f"{len(cases)} cases")
+    return 0
+
+
+def cmd_db(args) -> int:
+    from .config import DB_PATH
+    from .runtime.factory import make_runner, register_cases
+    from .runtime.store import Store
+
+    store = Store()
+    if args.action == "reset":
+        store.reset()
+        print(f"reset {DB_PATH}")
+    elif args.action == "seed":
+        rows = register_cases(make_runner(store))
+        print(f"registered {len(rows)} cases in {DB_PATH}")
+    else:
+        rows = store.list_cases()
+        print(f"{DB_PATH}: {len(rows)} cases, {len(store.approvals('pending'))} pending approvals")
     return 0
 
 
