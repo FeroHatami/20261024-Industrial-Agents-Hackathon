@@ -55,7 +55,7 @@ def _preview(m):
         "mit freundlichen",
     )
     lines = [ln.strip() for ln in text if ln.strip()]
-    lines = [ln for ln in lines if not ln.lower().startswith(skip)]
+    lines = [ln for ln in lines if not (ln.lower().startswith(skip) and (len(ln) <= 40 or ln.endswith(",")))]
     # the first sentence that carries content; signature lines come last, so they only win when nothing else is left
     line = next((ln for ln in lines if len(ln) > 25), lines[0] if lines else "")
     return (line or m["subject"] or "")[:110]

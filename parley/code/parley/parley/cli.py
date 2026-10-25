@@ -34,6 +34,9 @@ def build_parser() -> argparse.ArgumentParser:
     sm.add_argument("--max-calls", type=int, default=10)
     db = sub.add_parser("db", help="app database: reset (empty it) or seed (register every built case)")
     db.add_argument("action", choices=["reset", "seed", "info"])
+    sd = sub.add_parser("seed", help="reset the DB and pre-run the demo negotiations (P01, P05, P11, P02 held)")
+    sd.add_argument("--if-empty", action="store_true", help="only seed when no case has been started yet")
+    sd.add_argument("--no-bench", action="store_true")
     sub.add_parser("arena", help="play cases against the hosted arena (regression only); see `parley arena -h`")
     return ap
 
@@ -54,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_bench(args)
     if args.cmd == "db":
         return cmd_db(args)
+    if args.cmd == "seed":
+        return cmd_seed(args)
     if args.cmd == "serve":
         import uvicorn
 
@@ -145,6 +150,19 @@ def cmd_db(args) -> int:
     else:
         rows = store.list_cases()
         print(f"{DB_PATH}: {len(rows)} cases, {len(store.approvals('pending'))} pending approvals")
+    return 0
+
+
+def cmd_seed(args) -> int:
+    from .runtime.seed import seed
+    from .runtime.store import Store
+
+    if args.if_empty:
+        started = [r for r in Store().list_cases() if r["status"] != "ready"]
+        if started:
+            print(f"DB already has {len(started)} started cases; keeping it (run `make seed` to reset)")
+            return 0
+    seed(bench=not args.no_bench)
     return 0
 
 

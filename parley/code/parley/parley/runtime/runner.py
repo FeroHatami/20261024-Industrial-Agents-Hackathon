@@ -37,6 +37,23 @@ class _Ctl:
         self.flagged = {}  # thread id -> flags of a supplier e-mail that needs a person's eyes
 
 
+def _eur(x):
+    return f"€{x:,.0f}" if isinstance(x, int | float) and x == x and abs(x) != float("inf") else "n/a"
+
+
+def _score(x):
+    return f"{x * 100:.0f}/100" if isinstance(x, int | float) else "n/a"
+
+
+def _closing_line(result):
+    if not result.get("deal"):
+        return f"case closed without a deal (opening offer C {_eur(result.get('c_open'))})"
+    return (
+        f"case closed: deal at C {_eur(result.get('c_deal'))} vs their opening {_eur(result.get('c_open'))}, "
+        f"score {_score(result.get('score'))}"
+    )
+
+
 class CaseRunner:
     def __init__(
         self, store: Store, env_factory, facts, *, bus=None, run_root=None, step_delay=0.0, world=None, provider=None
@@ -331,14 +348,14 @@ class CaseRunner:
                 sid,
                 case_id,
                 outcome,
-                f"{case.get('title')}: {outcome}, C {result.get('c_deal')}, score {result.get('score')}",
+                f"{case.get('title')}: {outcome}, C {_eur(result.get('c_deal'))}, score {_score(result.get('score'))}",
                 {"c_open": result.get("c_open"), "c_deal": result.get("c_deal"), "score": result.get("score")},
             )
         self.store.set_case(case_id, status="done", result=result)
         self._emit(
             case_id,
             "result",
-            f"case closed: C {result.get('c_deal')} vs opening {result.get('c_open')}, score {result.get('score')}",
+            _closing_line(result),
             **{k: v for k, v in result.items() if k != "deal"},
             deal=bool(result.get("deal")),
         )

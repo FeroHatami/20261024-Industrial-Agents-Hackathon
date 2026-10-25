@@ -31,9 +31,13 @@ e2e:
 
 check: test lint web-build e2e
 
+seed:
+	cd code/parley && .venv/bin/python -m parley.cli seed
+
 demo:
 	@if [ -f code/web/package.json ] && [ ! -f code/web/dist/index.html ]; then cd code/web && npm run build; fi
 	@(sleep 2 && open http://localhost:$(PORT) >/dev/null 2>&1 || true) &
+	cd code/parley && .venv/bin/python -m parley.cli seed --if-empty
 	cd code/parley && SIM_DEMO_DELAY_S=$${SIM_DEMO_DELAY_S:-1.5} .venv/bin/python -m parley.cli serve --port $(PORT)
 
 dev:
