@@ -134,4 +134,4 @@ STATUS: IN PROGRESS
 - 03:12 M5 done: mailcodec, MailEnv/LocalMailbox/SmtpImapTransport/SimBridge, mail env in runner, paste-email intake — tests: 111 passed, ruff ok, web build: n/a
 - 03:16 M6 done: llm providers, analyst, LLM writer w/ guard+fallback, copilot, AppService, red-team tests, smoke-llm cmd — tests: 132 passed, ruff ok, web build: n/a
 - 03:25 M7 done: AppService, timeline, SSE, FastAPI routes (all covered), `parley serve`, Makefile demo/dev — tests: 136 passed, ruff ok, web build: n/a (M8 next); live smoke on :8765 OK
-- 03:41 M8 done: web cockpit (sidebar, chat, bubbles, term-sheet cards, claim chips, approvals, details, copilot, bench, settings, replay) + vitest 8 + Playwright 2 tests, screenshots in night/screens/ — tests: 140 py passed, ruff ok, web lint/vitest/build ok, e2e ok
+- 03:41 M8 done: web cockpit (sidebar, chat, bubbles, term-sheet cards, claim chips, approvals, details, copilot, bench, settings, replay) + vitest 8 + Playwright 2 tests, screenshots in night/screens/ — tests: 139 py passed, ruff ok, web lint/vitest/build ok, e2e ok
