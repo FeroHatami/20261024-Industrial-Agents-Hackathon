@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "type": "file",
+      "path": "Home.md",
+      "title": "Home"
+    },
+    {
+      "type": "file",
+      "path": "04-Roadmap/Roadmap.md",
+      "title": "Roadmap"
+    },
+    {
+      "type": "file",
+      "path": "03-Architecture/Architecture-Overview.md",
+      "title": "Architecture"
+    },
+    {
+      "type": "file",
+      "path": "02-Research/Lio.md",
+      "title": "Lio"
+    },
+    {
+      "type": "file",
+      "path": "05-Decisions/ADR-0001-Pivot-From-Arena.md",
+      "title": "ADR-0001"
+    }
+  ]
+}
