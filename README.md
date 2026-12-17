@@ -102,7 +102,7 @@ Measured on 17 December 2026 on an Apple-silicon Mac. Nothing here used a live m
 
 Two things you should know:
 
-- The Floorwise README in [`floorwise/README.md`](floorwise/README.md) reports 2130/2130 on this gate and 138/138 on the dev benchmark. Those numbers were produced with the organisers' *recomputed* answers (route model v1.1.0), which are not part of the dataset copy kept here. With this copy, the gate scores 917/2130, and the four failing tests (independent reference implementations that disagree on route lengths, for example 20.481 m against 20.224 m) are the same effect. I did not re-derive the recomputed answers, so the team's numbers are **recorded, not reproduced**.
+- The Floorwise README in [`floorwise/README.md`](floorwise/README.md) reports 2130/2130 on this gate (and 138/138 on the dev benchmark), measured with route model v1.1.0 after the organisers recomputed their expected answers. Re-running the gate here on 17 December 2026 gave 917/2130, and 4 unit tests that compare against independent reference implementations fail (route lengths differ, for example 20.481 m against 20.224 m). The likeliest cause is that the dataset copy in this repo holds older expected answers than the ones the team scored against, but I did not confirm that. Treat the team's numbers as **recorded, not reproduced**.
 - Parley's benchmark runs against **our own simulator** (hidden floor = should-cost plus noise plus persona margin). Scores are indicative; they say nothing about real suppliers.
 
 ## Run
