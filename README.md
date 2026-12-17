@@ -94,10 +94,10 @@ Measured on 17 December 2026 on an Apple-silicon Mac. Nothing here used a live m
 
 | What | Result | Reproduce |
 |---|---|---|
-| Floorwise unit and integration tests | 563 passed, **4 failed** (see below) | `cd floorwise && uv run pytest` |
+| Floorwise unit and integration tests | 563 passed, **4 failed** (see below); same result in a fresh clone | build the web app first (see Run), then `cd floorwise && uv run pytest` |
 | Floorwise offline route gate (`eval gates`, L0) | **917 of 2,130** against the dataset copy in this repo | `cd floorwise && uv run python -m eval gates` |
 | Floorwise evacuation demo, Canteen 0.28, 358 people | planned flow 155 s, classic heuristic 165 s, everyone to the nearest exit 260 s | UI: *Building tools, Fire test, Quick fire test* |
-| Parley tests | 141 pytest and 8 vitest passed; type check and web build pass | `make check` in `parley/` |
+| Parley checks | 141 pytest, 8 vitest, lint, web build and 2 Playwright end-to-end tests pass, also in a fresh clone | `cd parley && make setup && make check` |
 | Parley benchmark vs simulated suppliers | 22 cases, 22 deals, average score 0.923 against 0.0 for "accept the first offer" | `cd parley && make bench` |
 
 Two things you should know:

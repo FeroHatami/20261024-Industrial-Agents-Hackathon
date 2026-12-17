@@ -11,7 +11,7 @@ help:
 
 setup:
 	test -d code/parley/.venv || /opt/homebrew/bin/python3.12 -m venv code/parley/.venv || python3.12 -m venv code/parley/.venv
-	$(PIP) install -q -e code/parley "pytest>=8" "ruff>=0.6" aiosmtpd pytest-asyncio
+	$(PIP) install -q -e "resources/tacto-arena-kit/starter-kit[anthropic,sim,mcp]" -e code/parley "pytest>=8" "ruff>=0.6" aiosmtpd pytest-asyncio
 	@if [ -f code/web/package.json ]; then cd code/web && npm install --no-audit --no-fund && npx playwright install chromium; fi
 
 test:
