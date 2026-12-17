@@ -1,0 +1,14 @@
+{
+  "name": "floorwise-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "capture": "node scripts/capture.mjs",
+    "voice": "node scripts/narrate.mjs",
+    "render": "node scripts/render.mjs",
+    "test": "node scripts/test-pipeline.mjs",
+    "produce": "node scripts/produce.mjs",
+    "produce-pair": "node scripts/produce-pair.mjs"
+  }
+}

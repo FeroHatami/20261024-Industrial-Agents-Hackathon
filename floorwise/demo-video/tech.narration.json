@@ -1,0 +1,38 @@
+{
+  "voice": "Ava (Premium)",
+  "rate": 158,
+  "segments": [
+    {
+      "start": 0.5,
+      "text": "Floorwise separates language from spatial facts, so every distance and route comes from deterministic code."
+    },
+    {
+      "start": 7.4,
+      "text": "The web interface sends a request to a FastAPI server, which keeps each visitor’s building session."
+    },
+    {
+      "start": 14.6,
+      "text": "A language model maps the request into a typed query. It does not calculate geometry or invent routes."
+    },
+    {
+      "start": 22.0,
+      "text": "The building model supplies rooms, doors, floors and connectors to a graph with step-free and closure constraints."
+    },
+    {
+      "start": 30.2,
+      "text": "Core solvers compute reachability, walking paths, route instructions and what-if results from that data."
+    },
+    {
+      "start": 38.0,
+      "text": "The server returns structured facts. The model turns those results into a clear conversational answer."
+    },
+    {
+      "start": 46.0,
+      "text": "The frontend renders the same building as an interactive three dimensional view and a floor plan."
+    },
+    {
+      "start": 53.3,
+      "text": "One principle throughout: models handle language; deterministic code handles the building."
+    }
+  ]
+}

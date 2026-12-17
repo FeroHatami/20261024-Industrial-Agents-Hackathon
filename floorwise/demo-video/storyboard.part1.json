@@ -1,0 +1,25 @@
+{
+  "url": "http://localhost:8001/map",
+  "title": "Floorwise part 1: from the campus map into the building",
+  "viewport": { "width": 1920, "height": 1080 },
+  "durationSeconds": 60,
+  "steps": [
+    { "action": "wait", "ms": 2500 },
+    { "action": "wait", "ms": 3500 },
+    { "action": "click", "selector": "nav[aria-label=\"Campus\"] button:has-text(\"Main campus\")", "holdMs": 4000 },
+    { "action": "wait", "ms": 1000 },
+    { "action": "click", "selector": "[aria-label=\"Select Hauptgebäude\"]", "holdMs": 500 },
+    { "action": "hover", "selector": ".welcome-panel", "holdMs": 5000 },
+
+    { "action": "click", "selector": ".k-chips button:has-text(\"Toilets\")", "holdMs": 4500 },
+    { "action": "click", "selector": "button[aria-label=\"Guide me\"]", "holdMs": 2500 },
+    { "action": "click", "selector": "button[aria-label=\"Play preview\"]", "holdMs": 6500 },
+    { "action": "click", "selector": "button[aria-label=\"Back to building\"]", "holdMs": 2000 },
+
+    { "action": "click", "selector": "button[aria-label^=\"Fire test\"]", "holdMs": 7000 },
+    { "action": "hover", "selector": ".scenario-headline", "holdMs": 6000 },
+    { "action": "click", "selector": "[role=\"group\"][aria-label=\"View\"] button[aria-label=\"Floor plan\"]", "holdMs": 6000 },
+    { "action": "click", "selector": "[role=\"group\"][aria-label=\"View\"] button[aria-label=\"3D\"]", "holdMs": 4000 }
+  ],
+  "narration": []
+}

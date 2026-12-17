@@ -1,0 +1,42 @@
+{
+  "voice": "Ava (Premium)",
+  "rate": 158,
+  "segments": [
+    {
+      "start": 0.4,
+      "text": "A step-free route from Lab 2.17 to Lab 4.26, about thirty eight metres."
+    },
+    {
+      "start": 6.9,
+      "text": "Layers offers This floor, Route, or Building, and spreads floors apart."
+    },
+    {
+      "start": 12.2,
+      "text": "Guide me opens a first-person preview of the route. Play starts it."
+    },
+    {
+      "start": 17.2,
+      "text": "The preview walks along the first part of the route."
+    },
+    {
+      "start": 21.4,
+      "text": "Next instruction jumps to the lift step, marked floor transition."
+    },
+    {
+      "start": 25.9,
+      "text": "Step three of five: take Lift 3 up to floor four."
+    },
+    {
+      "start": 30.0,
+      "text": "The plan shows floor two and the route to the lift."
+    },
+    {
+      "start": 36.8,
+      "text": "Building tools opens a stress test. It closes one connector at a time and checks step-free routes to the exits."
+    },
+    {
+      "start": 45.0,
+      "text": "The first result, Main lobby to Corridor 0.01, would leave all one hundred sixteen rooms without step-free exit access. They are highlighted."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "url": "./visuals/architecture.html",
+  "title": "Floorwise \u2014 architecture and technology",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "durationSeconds": 60,
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 59000
+    }
+  ]
+}

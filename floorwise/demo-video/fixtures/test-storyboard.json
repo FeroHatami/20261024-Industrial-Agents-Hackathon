@@ -1,0 +1,16 @@
+{
+  "url": "http://127.0.0.1:8765/fixtures/test-page.html",
+  "title": "Local pipeline verification",
+  "viewport": { "width": 1920, "height": 1080 },
+  "durationSeconds": 8,
+  "steps": [
+    { "action": "wait", "ms": 900 },
+    { "action": "click", "selector": "#go", "holdMs": 2400 },
+    { "action": "assertText", "text": "Interaction captured successfully." },
+    { "action": "wait", "ms": 500 }
+  ],
+  "narration": [
+    { "start": 0.4, "text": "This local test verifies a real browser interaction and the complete video pipeline." },
+    { "start": 4.1, "text": "Narration, subtitles, and rendered output are checked together." }
+  ]
+}

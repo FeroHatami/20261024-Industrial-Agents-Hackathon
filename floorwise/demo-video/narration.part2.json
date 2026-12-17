@@ -1,0 +1,12 @@
+{
+  "voice": "Ava (Premium)",
+  "rate": 158,
+  "segments": [
+    { "start": 0.6,  "text": "The one rule: every fact comes from deterministic code. The language model only parses language and words computed answers." },
+    { "start": 11.0, "text": "A free rules parser handles all 655 known phrasings. Unknown wording falls back to Claude Haiku: 39 of 40." },
+    { "start": 22.0, "text": "The core uses the dataset's exact route model: 2,130 of 2,130 routes match the kit to the centimetre. A walking layer routes around furniture." },
+    { "start": 34.0, "text": "Stress tests remove each connector to find weak points. The evacuation simulation queues every person through the doors." },
+    { "start": 44.5, "text": "FastAPI serves the app. React and Three.js draw the 3D building, MapLibre the map." },
+    { "start": 52.5, "text": "Eval gates cover each layer. Honest limit: 26 of 160 sampled walking routes are withheld." }
+  ]
+}

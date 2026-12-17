@@ -1,0 +1,16 @@
+{
+  "voice": "Ava (Premium)",
+  "rate": 158,
+  "segments": [
+    { "start": 0.6,  "text": "Floorwise starts on a satellite map of the TUM campuses, with seventeen buildings that have indoor models." },
+    { "start": 8.8,  "text": "Switch campus, pick a building, or just zoom in, and the map dives inside." },
+    { "start": 15.6, "text": "Inside is the 3D model of the Hauptgebäude." },
+    { "start": 19.6, "text": "One tap on Toilets plans a route to the nearest toilet." },
+    { "start": 25.0, "text": "Guide me previews that route in first person." },
+    { "start": 29.6, "text": "The preview walks the planned path through the building." },
+    { "start": 35.8, "text": "Fire test simulates an evacuation in one click and reports how long everyone takes to get out." },
+    { "start": 44.0, "text": "The replay counts how many people are out." },
+    { "start": 48.8, "text": "The plan view shows the floor in two dimensions." },
+    { "start": 54.8, "text": "Next: the technology behind it." }
+  ]
+}

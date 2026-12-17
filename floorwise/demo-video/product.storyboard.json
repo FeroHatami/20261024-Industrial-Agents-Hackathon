@@ -1,0 +1,92 @@
+{
+  "url": "http://localhost:8001/?building=proc-campus-dev-000&at=proc-campus-dev-000-F2-S017&to=Lab%204.26&step_free=1",
+  "title": "Floorwise \u2014 visual features walkthrough",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "durationSeconds": 60,
+  "steps": [
+    {
+      "action": "hover",
+      "selector": "section[aria-label=\"Route\"]",
+      "holdMs": 2500
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Layers\"]",
+      "holdMs": 2500
+    },
+    {
+      "action": "click",
+      "selector": "[role=\"group\"][aria-label=\"Visible floors\"] button[aria-label=\"Whole building\"]",
+      "holdMs": 2500
+    },
+    {
+      "action": "click",
+      "selector": "button:has-text(\"Spread floors apart\")",
+      "holdMs": 3000
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Guide me\"]",
+      "holdMs": 2800
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Play preview\"]",
+      "holdMs": 6000
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Pause preview\"]",
+      "holdMs": 1200
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Next instruction\"]",
+      "holdMs": 2800
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Back to building\"]",
+      "holdMs": 2500
+    },
+    {
+      "action": "click",
+      "selector": "nav[aria-label=\"Floors\"] button[title=\"Floor 2\"]",
+      "holdMs": 1200
+    },
+    {
+      "action": "click",
+      "selector": "[role=\"group\"][aria-label=\"View\"] button[aria-label=\"Floor plan\"]",
+      "holdMs": 7000
+    },
+    {
+      "action": "click",
+      "selector": "[role=\"group\"][aria-label=\"View\"] button[aria-label=\"3D\"]",
+      "holdMs": 1500
+    },
+    {
+      "action": "click",
+      "selector": "button[aria-label=\"Building tools\"]",
+      "holdMs": 1200
+    },
+    {
+      "action": "click",
+      "selector": ".building-tools button:has-text(\"Stress test\")",
+      "holdMs": 500
+    },
+    {
+      "action": "hover",
+      "selector": "section[aria-label=\"Building stress test\"]",
+      "holdMs": 4500
+    },
+    {
+      "action": "click",
+      "selector": ".stress-drawer .stress-result >> nth=0",
+      "holdMs": 7000
+    }
+  ],
+  "narration": []
+}

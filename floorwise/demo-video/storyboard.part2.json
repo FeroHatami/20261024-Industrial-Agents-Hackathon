@@ -1,0 +1,10 @@
+{
+  "url": "file:///Users/farbod/Projects/20261024-Industrial-Agents-Hackathon/synery/demo-video/slides/tech.html",
+  "title": "Floorwise part 2: the technology behind the platform",
+  "viewport": { "width": 1920, "height": 1080 },
+  "durationSeconds": 62,
+  "steps": [
+    { "action": "wait", "ms": 500 }
+  ],
+  "narration": []
+}

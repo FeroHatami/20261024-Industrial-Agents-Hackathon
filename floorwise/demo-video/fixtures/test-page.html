@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo video pipeline test</title>
+<style>
+  * { box-sizing: border-box } body { margin: 0; font: 24px system-ui; color: #12202a; background: #eef4f3 }
+  main { width: 100vw; height: 100vh; padding: 100px 140px; background: radial-gradient(circle at 90% 10%,#c2e8df,transparent 30%),#f6f8f6 }
+  h1 { font-size: 60px; margin: 20px 0 } button { padding: 18px 30px; border: 0; border-radius: 14px; background: #0c7061; color: white; font-size: 22px }
+  #result { margin-top: 32px; min-height: 40px; color: #0c7061 }
+</style>
+<main><p>LOCAL PIPELINE CHECK</p><h1>A harmless browser recording</h1><p>This fixture exists only to exercise clicks, capture, speech, subtitles and MP4 rendering.</p><button id="go">Show the test result</button><div id="result" aria-live="polite"></div></main>
+<script>document.querySelector('#go').addEventListener('click',()=>document.querySelector('#result').textContent='Interaction captured successfully.');</script>
+</html>

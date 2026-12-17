@@ -1,0 +1,8 @@
+{
+  "url": "http://localhost:8000",
+  "title": "Platform demo",
+  "viewport": { "width": 1920, "height": 1080 },
+  "durationSeconds": 60,
+  "steps": [],
+  "narration": []
+}
