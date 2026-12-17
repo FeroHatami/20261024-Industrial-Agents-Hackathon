@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# dependencies and build output
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+dist/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# local-only folder used when archiving the project
+_local-only/
