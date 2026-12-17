@@ -16,6 +16,7 @@ Both follow one rule: **the language model talks, deterministic code owns every 
 | Stack | Python 3.12+ (FastAPI, shapely, networkx, SQLAlchemy), React + TypeScript + Vite, three.js and MapLibre (Floorwise), Anthropic Claude models |
 | Status | Archived. Both apps run locally and offline; no live deployment is online |
 | Live link | none |
+| The two challenges | Briefs, submission files and run commands for each: [`docs/CHALLENGES.md`](docs/CHALLENGES.md) |
 
 ## Demo
 
@@ -77,15 +78,15 @@ Floorwise (current app, taken 17 December 2026 against the built web app):
 | ![Floor plan](docs/screenshots/floorwise-03-floor-plan.png) | ![Fire test](docs/screenshots/floorwise-04-fire-test.png) |
 | The same floor as a labelled plan | Fire test: 358 people out in 155 s, with the door to widen |
 
-Parley (`parley/night/screens`, written by its Playwright smoke test):
+Parley (the files in `parley/night/screens`, written by its Playwright smoke test):
 
 | | |
 |---|---|
-| ![Negotiation](docs/screenshots/parley-03-first-bubbles.png) | ![Approval](docs/screenshots/parley-04-approval.png) |
+| ![Negotiation](parley/night/screens/03-first-bubbles.png) | ![Approval](parley/night/screens/04-approval.png) |
 | A supplier's price increase and our counter, with savings and dossier | A deal above the limit waits for the managing director |
-| ![Term sheet](docs/screenshots/parley-05-term-sheet-sheet.png) | ![Benchmark](docs/screenshots/parley-09-bench.png) |
+| ![Term sheet](parley/night/screens/05-term-sheet-sheet.png) | ![Benchmark](parley/night/screens/09-bench.png) |
 | A parsed term sheet and where the total cost comes from | Benchmark against simulated suppliers, 22 cases |
-| ![RFQ](docs/screenshots/parley-11-rfq-three-bidders.png) | |
+| ![RFQ](parley/night/screens/11-rfq-three-bidders.png) | |
 | An RFQ with three bidders in parallel | |
 
 ## Results
@@ -141,7 +142,7 @@ No deployment is online. Floorwise ships a single `Dockerfile` (FastAPI plus the
 | `parley/` | The Parley project and its Obsidian vault: vision, research, architecture, roadmap, decisions |
 | `parley/code/parley/` | Python engine, API and tests; `parley/code/web/` is the React cockpit |
 | `parley/resources/tacto-arena-kit/` | The organisers' arena kit and test world (own licence files) |
-| `docs/screenshots/` | Screenshots used in this README |
+| `docs/` | `CHALLENGES.md` (both challenges: briefs, submission files, run commands) and the Floorwise screenshots used here |
 | `demo/` | The demo GIF; the full videos are release assets |
 | `.env.example` | All environment variable names, no values |
 
