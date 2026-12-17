@@ -2,13 +2,12 @@
 .venv/
 __pycache__/
 *.pyc
-runs/
-agent_output/
+/runs/
+/agent_output/
 node_modules/
 web/dist/
 web/test-results/
-docs/industrial-agents-hackathon-2026
-buildings/
+/buildings/
 .playwright-mcp/
 .cache/
 
